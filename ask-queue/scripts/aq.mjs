@@ -20,7 +20,7 @@ export const WORK_STATUSES = ["scoping", "ready", "working", "review"];
 export const OPEN_STATUSES = ["new", "asking", "approving", "drafted", "tracking", ...WORK_STATUSES];
 export const TRACK_KINDS = ["promise", "waiting"];
 // Asks the user made (manual, direct) or code made (report): no pre-check, no prep delay.
-export const OWN_KINDS = ["manual", "direct", "report"];
+export const OWN_KINDS = ["manual", "direct", "report", "job"]; // job: a job card (dispatch.mjs postJobCard)
 export const TRANSITIONS = {
   // ready: dispatch.mjs queues the card session that preps the ask and posts its card.
   new: ["asking", "approving", "scoping", "ready", "filtered", "skipped"],
@@ -1059,7 +1059,7 @@ export function queueReport(store, { days = 7 } = {}, clock) {
       broughtBack: items.filter((item) => moves(item).some((h) => h.from === "filtered" && h.to === "new")).length,
       carded: harvested.filter((item) => (item.history || []).some((h) => ["asking", "approving", "scoping", "review"].includes(h.to))).length,
       youAnsweredFirst: answeredFirst.length,
-      direct: created.filter(own).filter((item) => item.source?.kind !== "report").length,
+      direct: created.filter(own).filter((item) => !["report", "job"].includes(item.source?.kind)).length,
       types: Object.fromEntries(Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 5)),
     },
     closed: {

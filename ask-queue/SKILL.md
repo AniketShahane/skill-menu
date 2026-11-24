@@ -20,6 +20,8 @@ Do the homework before asking: read the thread, the linked docs and memory. Ask 
 sweep (every 15m)    capture asks ─▶ add to the queue ─▶ pre-check waiting asks ─▶ digest ─▶ reconcile ─▶ learn
 direct ask           any top-level message in the bot DM ─▶ that message is the card ─▶ its session
                      does the task and answers in the message's thread
+job card             a script posts a ready-made card (dispatch.mjs job, no Claude) ─▶ its session follows
+                     the script's brief, now or on the first reply ─▶ replies go to it like any card's
 card session         one Claude session per card, for its whole life:
                      prep ─▶ card in bot DM ─▶ reply ─▶ resume ─▶ draft ─▶ reply ─▶ resume ─▶ …
                      work: scope ─▶ Q&A ─▶ go ─▶ same session does it ─▶ result in the thread ─▶ review
@@ -72,7 +74,7 @@ are deleted after 90 days (`dispatch.mjs purge`).
    formatting per [cards.md](references/cards.md). Messages without 🤖 are the
    user's.
 6. **No permission checks, three hard stops.** Headless runs use `bypassPermissions` with no guard
-   hook (`scripts/guard.mjs` is off for now), so these rules are yours to keep. Never, without the
+   hook (`scripts/guard.mjs` is off for now; a job card that lists `tools` runs with only those), so these rules are yours to keep. Never, without the
    user's explicit yes for that exact action: change main (commit, merge or push to it, or edit the
    main checkout), send anything as the user to other people (rule 1), or write to production
    data (the `prodProfile` in config). Card sessions ask in their thread (card-session.md "Three things need
@@ -86,6 +88,7 @@ are deleted after 90 days (`dispatch.mjs purge`).
 | sweep | `scripts/run.sh sweep` (cron), "run a sweep" | [references/sweep.md](references/sweep.md), [references/cards.md](references/cards.md) |
 | replies | `scripts/run.sh replies` (cron), "process my replies" | [references/replies.md](references/replies.md), [references/cards.md](references/cards.md) |
 | hand off | "run a sweep" or "process my replies" in a normal chat session | Don't run it here: that fills this chat. Start `ASK_QUEUE_FORCE=1 <skill-dir>/scripts/run.sh <mode>` in the background, then report only its outcome (new card ids, items moved, errors from the log tail). Results land in the card channel. Do it inline only if the user asks for that. |
+| job card | the user wants a script or cron job to bring something to them in Slack ("plug this job into ask queue") | [references/card-session.md](references/card-session.md) section 8: the card.json fields and `node <skill-dir>/scripts/dispatch.mjs job --file card.json`. |
 | card session | your prompt says you are the card session for AQ-n | [references/card-session.md](references/card-session.md), [references/cards.md](references/cards.md) |
 | dashboard | "refresh dashboard", "show my dashboard", and the weekly report card | `node <skill-dir>/scripts/dashboard.mjs` writes the page and prints its file. Publish that file with the Artifact tool: to `config dashboard.url` when set, else as a new private artifact, then `$AQ config set dashboard.url <url>`. Reply with the link. Never share it: it names colleagues. |
 | replay | "replay", "test the triage rules", or before changing sweep.md section 3 or `## Filters` | `node <skill-dir>/scripts/replay.mjs --model haiku` (past decisions vs the current rules, about $0.01; `--dry` is free). Report agreement and the misses; a change that lowers "asks caught" needs the user's OK. |

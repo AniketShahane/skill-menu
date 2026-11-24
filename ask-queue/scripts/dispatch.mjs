@@ -6,6 +6,7 @@
 //   dispatch.mjs exec AQ-n   internal: supervise one worker run (tick spawns it detached)
 //   dispatch.mjs status      running and queued work (same as aq.mjs jobs)
 //   dispatch.mjs purge [days] delete what closed more than 90 days ago (tick also runs it once a day)
+//   dispatch.mjs job --file card.json   a job card: post a script's ready-made card, queue its session
 //
 // Every card has one Claude session for its whole life: the first run preps the ask
 // and posts the card; every reply in the card thread, and the work after "go", resumes it (--resume).
@@ -72,7 +73,28 @@ export function runLimits(config, kind, job = {}) {
     kind === "work"
       ? { model: config.model, effort: config.effort, timeLimitMin: config.timeLimitMin }
       : { model: config.cardModel, effort: config.cardEffort, timeLimitMin: config.cardTimeLimitMin };
+  // A job card may set its own card-run limit (job.timeLimitMin, see postJobCard).
+  if (kind !== "work" && job.timeLimitMin) limits.timeLimitMin = job.timeLimitMin;
   return job.model ? { ...limits, model: job.model } : limits;
+}
+
+// How a session may act. A job card that lists its tools (job.tools) runs with only those, plus what
+// every card session needs (its own state and thread, edits in its job folder and memory); anything
+// else is denied (dontAsk). Every other card runs with no permission checks.
+export function sessionPermissions(home, item) {
+  const tools = Array.isArray(item.job?.tools) && item.job.tools.length ? item.job.tools : null;
+  if (!tools) return { mode: BG_MODE, args: [] };
+  const scripts = path.join(SKILL_DIR, "scripts");
+  const base = [
+    "Read", "Glob", "Grep", "ToolSearch", "TodoWrite",
+    `Edit(/${path.join(home, "jobs", item.id)}/**)`,
+    `Edit(/${path.join(home, "memory")}/**)`,
+    `Bash(node ${path.join(scripts, "aq.mjs")}:*)`,
+    `Bash(node ${path.join(scripts, "slack.mjs")} post:*)`,
+    "mcp__claude_ai_Slack__slack_read_thread",
+    "mcp__claude_ai_Slack__slack_add_reaction",
+  ];
+  return { mode: "dontAsk", args: ["--allowedTools", [...new Set([...base, ...tools])].join(",")] };
 }
 
 function patchJob(store, id, job, { status, note } = {}) {
@@ -240,6 +262,7 @@ function queuePreps(store, now, config = {}) {
     const age = now - Date.parse(item.createdAt || 0);
     const harvested = !item.direct && !item.card && !OWN_KINDS.includes(item.source?.kind);
     let note = "queued for its card session";
+    if (item.source?.kind === "job") continue; // a job card is queued by postJobCard, never prepped as an ask
     if (item.direct || item.source?.kind === "report") {
       // no wait: the user asked for it, or code made it on schedule
     } else if (age < delayMin * 60_000) {
@@ -523,6 +546,132 @@ export async function remind({ home = resolveHome(), clock, post } = {}) {
   }
 }
 
+// ---------- job cards: a script hands ask-queue a ready-made card (no model) ----------
+// A job on this machine (a cron script, a check) writes card.json and runs `dispatch.mjs job --file
+// card.json`. The card is posted as the bot, as written, and becomes an item (source.kind "job") whose
+// thread works like any card's. With a brief, its session starts at once ("now") or on the user's first
+// reply ("on-reply"); it gets the card text and the brief (references/card-session.md section 8).
+//   title  (required) the card's name in the queue and the agent view
+//   key    (required) one card per key: a rerun with the same key posts nothing ("weekly-check:2026-11-30")
+//   text   (required) the card as the user sees it, markdown; "🤖 " is added when missing
+//   brief  what its session does first and how it handles replies
+//   start  "now" (default with a brief) or "on-reply" (default without)
+//   from   who sent it, a few words ("weekly review job")
+//   repo, model, timeLimitMin   the session's repo worktree, model, and minutes per run
+//   tools  allowed tools, Claude Code permission rules ("Bash(python3 /x/y.py:*)"); without them the
+//          session runs with no permission checks, like every card (see sessionPermissions)
+export const JOB_KEY = /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,119}$/;
+const JOB_MODEL = /^(opus|sonnet|haiku|claude-[a-z0-9.-]{1,60})$/;
+const JOB_TEXT_MAX = 11_000; // under chat.postMessage's markdown limit, with room for the 🤖
+
+export function checkJobCard(spec) {
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) throw new Error("a job card is a JSON object");
+  const str = (key, max, required = false) => {
+    const value = spec[key];
+    if (value === undefined && !required) return undefined;
+    if (typeof value !== "string" || !value.trim() || value.length > max) throw new Error(`${key} must be text of 1 to ${max} characters`);
+    return value.trim();
+  };
+  const card = {
+    title: str("title", 120, true),
+    key: str("key", 120, true),
+    text: str("text", JOB_TEXT_MAX, true),
+    brief: str("brief", 20_000),
+    from: str("from", 60) || "a job",
+    repo: str("repo", 500),
+    model: str("model", 70),
+  };
+  card.start = spec.start ?? (card.brief ? "now" : "on-reply");
+  if (!JOB_KEY.test(card.key)) throw new Error(`key must match ${JOB_KEY}`);
+  if (!["now", "on-reply"].includes(card.start)) throw new Error('start must be "now" or "on-reply"');
+  if (card.start === "now" && !card.brief) throw new Error('start "now" needs a brief');
+  if (card.repo && !path.isAbsolute(card.repo)) throw new Error("repo must be an absolute path");
+  if (card.model && !JOB_MODEL.test(card.model)) throw new Error("model must be opus, sonnet, haiku or a claude-… id");
+  if (spec.timeLimitMin !== undefined) {
+    if (!Number.isInteger(spec.timeLimitMin) || spec.timeLimitMin < 1 || spec.timeLimitMin > 240) throw new Error("timeLimitMin must be 1 to 240");
+    card.timeLimitMin = spec.timeLimitMin;
+  }
+  if (spec.tools !== undefined) {
+    const ok = Array.isArray(spec.tools) && spec.tools.length > 0 && spec.tools.length <= 100 && spec.tools.every((t) => typeof t === "string" && t.trim() && t.length <= 300 && !t.includes(","));
+    if (!ok) throw new Error("tools must be a list of 1 to 100 permission rules, without commas");
+    card.tools = spec.tools.map((t) => t.trim());
+  }
+  if (!/^(🤖|:robot_face:)/u.test(card.text)) card.text = `🤖 ${card.text}`;
+  return card;
+}
+
+// What the session reads first (written to its brief.md): the card exactly as posted, then the job's brief.
+export function jobBrief(card) {
+  return [
+    `A job on this machine (${card.from}) posted this card in the user's DM with the bot. This is exactly what the user saw:`,
+    "",
+    "----- card -----",
+    card.text,
+    "----- end of card -----",
+    "",
+    "The job's instructions for this card's session:",
+    "",
+    card.brief || "None. Answer the user's replies in the thread (card-session.md section 8).",
+  ].join("\n");
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Posts the card, records it, and queues its session. post(text) -> {channel, ts}; by default the bot.
+// Returns {action: "created" | "duplicate", id, ...}. Nothing is recorded if the post fails.
+export async function postJobCard({ home = resolveHome(), spec, post, clock, lockWaitMs = 60_000 } = {}) {
+  const card = checkJobCard(spec);
+  const store = createStore(home);
+  const fingerprint = `job:${card.key}`;
+  const known = store.allItems().find((item) => (item.fingerprints || []).includes(fingerprint));
+  if (known) return { action: "duplicate", id: known.id };
+  if (!post) {
+    const token = loadToken();
+    if (!token) throw new Error("no bot token (references/setup.md, Slack bot)");
+    post = (text) => botPost({ token, config: store.config(), text, home, by: "job" });
+  }
+  const posted = await post(card.text);
+  if (!posted?.ts || !posted?.channel) throw new Error("the post returned no message ts");
+  // Under the dispatch lock, so a tick never sees the item before it has its card.
+  const record = () => {
+    const now = clock ? clock() : new Date();
+    const { action, id } = addCandidate(
+      store,
+      {
+        title: card.title,
+        source: { kind: "job", who: "you", where: card.from },
+        askType: card.key.split(/[:/]/)[0].toLowerCase(),
+        excerpt: plainSlack(card.text, 500),
+        fingerprints: [fingerprint],
+      },
+      () => now,
+    );
+    if (action !== "created") return { action, id };
+    const job = { kind: "card", brief: jobBrief(card), restingStatus: "asking" };
+    for (const key of ["repo", "model", "timeLimitMin", "tools"]) if (card[key] !== undefined) job[key] = card[key];
+    const queued = card.start === "now";
+    updateItem(
+      store,
+      id,
+      {
+        patch: { card: { channelId: posted.channel, ts: posted.ts, lastSeenTs: posted.ts }, job },
+        status: queued ? "ready" : "asking",
+        note: queued ? "job card posted; session queued" : "job card posted; its session starts on the first reply",
+        internal: true,
+      },
+      () => now,
+    );
+    return { action, id, channel: posted.channel, ts: posted.ts, start: card.start };
+  };
+  const deadline = Date.now() + lockWaitMs;
+  for (;;) {
+    const result = withLock(home, record);
+    if (!result?.skipped) return result;
+    if (Date.now() > deadline) throw new Error(`posted (ts ${posted.ts}) but could not record it: ${result.skipped}`);
+    await sleep(500);
+  }
+}
+
 export function tick({ home = resolveHome(), clock, spawnSupervisor = defaultSpawn, alive = supervisorAlive } = {}) {
   return withLock(home, () => {
     const store = createStore(home);
@@ -652,7 +801,7 @@ This run uses ${model}: say so on the card (cards.md). If the user's new message
   const record = job.recordPath && !job.sessionStarted ? `\nThis card was closed before and written up in ${job.recordPath}: read it first.` : "";
   const where = `${place}${record}
 When you close this card, its ledger entry also gets did, wrongTurns and nextTime (references/learn.md section 2): they go in its record.
-No permission checks: you may run anything. Three things need the user's explicit yes in the card thread first, for that exact action (references/card-session.md "Three things need a yes"):
+${Array.isArray(job.tools) && job.tools.length ? "Only the tools this job card allows will run; anything else is denied. If you need another, say which in the thread and stop." : "No permission checks: you may run anything."} Three things need the user's explicit yes in the card thread first, for that exact action (references/card-session.md "Three things need a yes"):
 1. Changing main: committing, merging or pushing to main, or editing files in the main checkout${main ? ` (${main})` : ""}.
 2. Sending anything as the user to other people (Slack outside your card thread, email, invites). Draft it instead.
 3. Writing to production data (${prodLine(config)}: tables, jobs, dashboards). Dev and scratch are fine.
@@ -675,6 +824,12 @@ ${intro}${replies || "\n(no new text: continue where you left off)\n"}
 Continue under the worker rules in ${SKILL_DIR}/references/work.md section 5.
 ${where}`;
   }
+  const jobCard = item.source?.kind === "job" ? path.join(job.dir || "", "brief.md") : null;
+  if (jobCard && !job.sessionStarted) {
+    return `${head}
+${intro}This is a job card (card-session.md section 8): a job on this machine already posted it, so never post a new card. Read ${jobCard}: the card exactly as the user saw it, then the job's instructions. Do them and post only in the card's thread.${replies ? `\nThe user's replies under it so far:${replies}` : ""}
+${where}`;
+  }
   if (!item.card?.ts) {
     return `${head}
 ${intro}Prep this ask and post its card (card-session.md section 1).${replies ? `\nNews that arrived before the card was posted:${replies}` : ""}
@@ -694,7 +849,7 @@ ${where}`;
   }
   return `${head}
 ${replies || "\n(no new text: continue where you left off)\n"}
-Handle it under ${SKILL_DIR}/references/card-session.md section 2.
+Handle it under ${SKILL_DIR}/references/card-session.md section ${jobCard ? `8, with the job's instructions in ${jobCard}` : "2"}.
 ${where}`;
 }
 
@@ -811,7 +966,8 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
   // A background session keeps the options it was started with. Passing new ones (a card session
   // turning into a work run, or a new model) starts a copy with the full history under a new id.
   // Sessions started under the old guard (dontAsk) carry no bgMode: they restart with these options.
-  const sameOptions = resume && item.job.bgKind === kind && item.job.bgModel === limits.model && item.job.bgMode === BG_MODE;
+  const perms = sessionPermissions(home, item);
+  const sameOptions = resume && item.job.bgKind === kind && item.job.bgModel === limits.model && item.job.bgMode === perms.mode;
   const args = sameOptions
     ? ["--bg", "--resume", item.job.sessionId, "--", prompt]
     : [
@@ -821,9 +977,11 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
         "--model",
         limits.model,
         ...(limits.effort ? ["--effort", limits.effort] : []),
-        // No permission checks: the prompt names the few things that need the user's yes.
+        // No permission checks (the prompt names the few things that need the user's yes), unless a
+        // job card lists its tools (sessionPermissions).
         "--permission-mode",
-        BG_MODE,
+        perms.mode,
+        ...perms.args,
         "--settings",
         settingsFile(home, id),
         "--add-dir",
@@ -854,7 +1012,7 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
     code = err.status || 1;
   }
   if (!bgId) return finishRun(store, id, { code: code || 1, reason: null, limits, home });
-  patchJob(store, id, sameOptions ? { sessionStarted: true, bgId } : { sessionStarted: true, bgId, bgKind: kind, bgModel: limits.model, bgMode: BG_MODE });
+  patchJob(store, id, sameOptions ? { sessionStarted: true, bgId } : { sessionStarted: true, bgId, bgKind: kind, bgModel: limits.model, bgMode: perms.mode });
 
   let reason = null;
   let missing = 0;
@@ -954,8 +1112,12 @@ if (isMain) {
     } else if (command === "exec" && /^AQ-\d+$/.test(id || "")) result = await execJob(id);
     else if (command === "status") result = listJobs(createStore(resolveHome()));
     else if (command === "purge") result = purgeOld(createStore(resolveHome()), new Date(), { days: Number(id) || RETENTION_DAYS, force: true });
-    else {
-      process.stderr.write("usage: dispatch.mjs tick | status | purge [days] | exec <AQ-n>\n");
+    else if (command === "job" && id === "--file" && process.argv[4]) {
+      result = await postJobCard({ spec: JSON.parse(fs.readFileSync(process.argv[4], "utf8")) });
+      // Start a "now" session at once instead of on the next cron tick.
+      if (result.action === "created" && result.start === "now") result.tick = tick().started;
+    } else {
+      process.stderr.write("usage: dispatch.mjs tick | status | purge [days] | exec <AQ-n> | job --file <card.json>\n");
       process.exit(64);
     }
     process.stdout.write(`${JSON.stringify(result)}\n`);
