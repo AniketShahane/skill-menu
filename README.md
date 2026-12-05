@@ -4,6 +4,7 @@ Agent skills for [Claude Code](https://docs.claude.com/en/docs/claude-code) and 
 
 On the menu:
 
+- **Claude Wrapped** (new): a Spotify-Wrapped-style year in review of how you use Claude Code. An animated story you tap through, with your peak hour, politeness score, catchphrases, main quest, deepest rabbit holes, the robot crew that ran sessions without you, and a share card. Reads only local files.
 - **Expense Reconciliation** (new): match Monarch charges to receipts, prevent Splitwise duplicates, record exact sharers and amounts, and verify authorized updates.
 - **Ask Queue** (new): turns asks from Slack, Jira, Zoom and Gmail into cards in your own Slack DM, asks only what it can't work out, and prepares drafts you read and send. It learns from every ask. Built to replace Working Memory.
 - **Working Memory**: a daily planning ritual with a live visual board.
@@ -43,6 +44,32 @@ cp -R expense-reconcile ~/.agents/skills/
 Then ask: "Let's review transactions" or "Let's reconcile transactions." The skill supports automatic selection for these requests; you can also invoke it explicitly with "Use $expense-reconcile to update my expenses awaiting review."
 
 For Claude Code, copy the same folder into `~/.claude/skills/` instead. Signed-in accounts and controllable, visible Codex in-app browser access are required separately for this workflow; it stops when that browser is unavailable. The repository stores reusable instructions and generic examples; receipts, screenshots and personal transaction records stay outside it. GitHub preserves this version; future local edits must be committed and pushed to update the backup.
+
+---
+
+## What Claude Wrapped does
+
+Turns your local Claude Code history into an 18-slide animated story, like Spotify Wrapped. Each slide has its own moving gradient and big display type, and every number comes from files on your machine.
+
+- **Your rhythm.** Prompts typed, your Claude o'clock, your biggest day and your longest streak.
+- **Your voice.** Average prompt length, how often you say please, thanks and sorry, your catchphrases and magic words.
+- **Your work.** Your main quest of the year, your 5 deepest rabbit holes (with the prompt each one started from), side quests and how many threads you juggle a day.
+- **Your tools and robots.** Tool calls, skills, MCP servers, models, and the sessions that ran without you (cron jobs, `claude -p`, background agents).
+- **A share card.** The last slide downloads a card. `--share` builds a copy with names, quotes and project names removed.
+
+Nothing leaves your machine. Claude reads a short digest of your sessions only to name your quests; the code counts every number.
+
+### Install
+
+```bash
+git clone https://github.com/AniketShahane/skill-menu.git
+mkdir -p ~/.claude/skills
+cp -R skill-menu/claude-wrapped ~/.claude/skills/
+```
+
+Then type `/claude-wrapped` in Claude Code (or say "show me my Claude wrapped"). Claude asks your first name, builds `~/claude-wrapped/wrapped.html` and opens it. Needs Python 3.9+. Screenshots (`scripts/shoot.mjs`) also need Node and the `playwright` package; the page itself does not.
+
+Claude Code deletes old session transcripts after `cleanupPeriodDays` (30 days by default), so tool, token and model slides cover a shorter window than your prompt history. Each slide says which window it uses.
 
 ---
 
@@ -220,6 +247,10 @@ Persistent overrides go in `~/.config/working-memory/ensure-studio.local.sh`, wh
 
 ```
 skill-menu/
+  claude-wrapped/
+    SKILL.md          # how Claude runs it and where each number comes from
+    scripts/          # scan.py (reads ~/.claude), build.py, wrapped.py, embed.py, shoot.mjs
+    assets/           # story page template, its sources and OFL fonts
   expense-reconcile/
     SKILL.md          # Monarch / receipts / Splitwise workflow
     agents/openai.yaml # Codex skill-menu metadata

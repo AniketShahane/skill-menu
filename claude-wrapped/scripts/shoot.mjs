@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Screenshot every slide of a built wrapped.html at phone size, and check it.
+//
+//   node shoot.mjs wrapped.html outdir [--only 3,5] [--scale 2] [--forbid word,word]
+//
+// Writes slide-01.png ... and card.png (the download card) into outdir.
+// Exits non-zero on console errors, page errors, placeholder text
+// ("undefined", "NaN", ...), text that runs outside the 430x932 frame,
+// or any --forbid word found in the page source (use it to check --share output).
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  const roots = [];
+  try { roots.push(execSync('npm root -g', { encoding: 'utf8' }).trim()); } catch {}
+  roots.push('/usr/local/share/npm-global/lib/node_modules', '/usr/local/lib/node_modules', '/usr/lib/node_modules');
+  for (const name of ['playwright', 'playwright-core']) {
+    try { return require(name); } catch {}
+    for (const root of roots) {
+      try { return require(path.join(root, name)); } catch {}
+    }
+  }
+  console.error('Cannot find the "playwright" package. Install it with: npm i -g playwright');
+  process.exit(2);
+}
+
+const args = process.argv.slice(2);
+const flag = (name, fallback) => {
+  const i = args.indexOf(name);
+  if (i < 0) return fallback;
+  const value = args[i + 1];
+  args.splice(i, 2);
+  return value;
+};
+const only = flag('--only', '');
+const scale = Number(flag('--scale', '2'));
+const forbid = flag('--forbid', '').split(',').map(s => s.trim()).filter(Boolean);
+const [htmlPath, outDir = 'shots'] = args;
+if (!htmlPath) {
+  console.error('usage: node shoot.mjs wrapped.html outdir [--only 3,5] [--scale 2] [--forbid word,word]');
+  process.exit(2);
+}
+const onlySet = new Set(only.split(',').map(Number).filter(Boolean));
+fs.mkdirSync(outDir, { recursive: true });
+
+const W = 430, H = 932;
+const problems = [];
+
+const source = fs.readFileSync(htmlPath, 'utf8');
+for (const word of forbid) {
+  if (source.toLowerCase().includes(word.toLowerCase())) problems.push(`page source contains forbidden text "${word}"`);
+}
+
+const { chromium } = loadPlaywright();
+let browser;
+try {
+  browser = await chromium.launch();
+} catch {
+  browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+}
+const context = await browser.newContext({
+  viewport: { width: W, height: H }, deviceScaleFactor: scale, isMobile: true, hasTouch: true,
+});
+const page = await context.newPage();
+page.on('console', msg => { if (msg.type() === 'error') problems.push(`console error: ${msg.text()}`); });
+page.on('pageerror', err => problems.push(`page error: ${err.message}`));
+page.on('request', req => {
+  if (!req.url().startsWith('file:') && !req.url().startsWith('data:') && !req.url().startsWith('blob:')) {
+    problems.push(`network request: ${req.url()}`);
+  }
+});
+
+await page.goto(pathToFileURL(path.resolve(htmlPath)).href + '?static=1');
+await page.waitForFunction(() => window.__wrapped && window.__wrapped.count > 0, null, { timeout: 10000 });
+const count = await page.evaluate(() => window.__wrapped.count);
+const ids = await page.evaluate(() => window.__wrapped.ids);
+
+for (let i = 0; i < count; i++) {
+  if (onlySet.size && !onlySet.has(i + 1)) continue;
+  await page.evaluate(n => window.__wrapped.go(n), i);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForTimeout(120);
+  const report = await page.evaluate(([w, h]) => {
+    const slide = document.querySelector('.slide:last-of-type');
+    const out = { text: slide ? slide.innerText : '', overflow: [] };
+    if (!slide) return out;
+    for (const el of slide.querySelectorAll('.c *')) {
+      if (el.closest('[data-decor]')) continue;
+      const hasText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!hasText && !['CANVAS', 'BUTTON', 'svg'].includes(el.tagName)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      if (r.left < -1 || r.right > w + 1 || r.top < -1 || r.bottom > h + 1) {
+        out.overflow.push(`${el.tagName.toLowerCase()}.${el.className && el.className.baseVal === undefined ? el.className : ''} "${(el.textContent || '').trim().slice(0, 40)}" [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`);
+      }
+    }
+    return out;
+  }, [W, H]);
+  const label = `slide ${String(i + 1).padStart(2, '0')} (${ids[i]})`;
+  const bad = report.text.match(/\b(undefined|NaN|null|Infinity)\b|\[object/);
+  if (bad) problems.push(`${label}: placeholder text "${bad[0]}"`);
+  for (const o of report.overflow) problems.push(`${label}: outside the frame: ${o}`);
+  const file = path.join(outDir, `slide-${String(i + 1).padStart(2, '0')}.png`);
+  await page.screenshot({ path: file });
+  console.log(`${label} -> ${file}`);
+}
+
+const card = await page.evaluate(() => (window.__wrapped.cardDataURL ? window.__wrapped.cardDataURL() : null));
+if (card) {
+  const file = path.join(outDir, 'card.png');
+  fs.writeFileSync(file, Buffer.from(card.split(',')[1], 'base64'));
+  console.log(`download card -> ${file}`);
+}
+
+await browser.close();
+if (problems.length) {
+  console.error(`\n${problems.length} problem(s):`);
+  for (const p of problems) console.error(' - ' + p);
+  process.exit(1);
+}
+console.log(`\nOK: ${count} slides, no problems.`);

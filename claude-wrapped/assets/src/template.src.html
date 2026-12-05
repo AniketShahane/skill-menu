@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06041A">
+<title>Claude Code Wrapped</title>
+<style>
+@property --bd1{syntax:'<color>';inherits:true;initial-value:#D97757}
+@property --bd2{syntax:'<color>';inherits:true;initial-value:#7B3F6E}
+:root{
+  --serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Charter,"Bitstream Charter",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,"Helvetica Neue","Liberation Sans",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:10px;height:100%}
+body{height:100%;overflow:hidden;background:#0c070c;color:#F5EFE6;font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;--bd1:#D97757;--bd2:#7B3F6E;transition:--bd1 1.2s,--bd2 1.2s}
+#backdrop{position:fixed;inset:-25%;pointer-events:none;opacity:.42;filter:blur(7rem);
+  background:radial-gradient(38% 42% at 28% 30%,var(--bd1),transparent 70%),radial-gradient(42% 46% at 72% 72%,var(--bd2),transparent 70%)}
+body.full #backdrop{display:none}
+#phone{position:absolute;left:50%;top:50%;width:43rem;height:93.2rem;transform:translate(-50%,-50%);overflow:hidden;border-radius:4rem;background:#170E17;isolation:isolate;
+  box-shadow:0 0 0 .1rem rgba(245,239,230,.14),0 4rem 12rem rgba(0,0,0,.6);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none;--chrome:#F5EFE6}
+body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
+#deck{position:absolute;inset:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* top chrome */
+#chrome{position:absolute;left:0;right:0;top:0;z-index:20;padding:1.6rem 1.6rem 0;color:var(--chrome);pointer-events:none;transition:color .5s}
+#bars{display:flex;gap:.4rem}
+.seg{flex:1;height:.3rem;border-radius:1rem;overflow:hidden;position:relative}
+.seg::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.26}
+.seg i{position:absolute;inset:0;background:currentColor;border-radius:1rem;transform:scaleX(0);transform-origin:left}
+#brand{display:flex;align-items:center;gap:.8rem;margin-top:1.3rem;font:600 1.2rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+#brand .mark{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:.8rem;background:currentColor}
+#brand .mark b{font:700 1.2rem/1 var(--mono);letter-spacing:-.05em;color:var(--chrome-bg,#170E17);transition:color .5s}
+#brand .nm{opacity:.82}
+#pp{margin-left:auto;pointer-events:auto;width:3.4rem;height:3.4rem;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.8}
+#pp:focus-visible,.btn:focus-visible{outline:.2rem solid currentColor;outline-offset:.2rem}
+#pp svg{width:1.5rem;height:1.5rem;fill:currentColor}
+#pp .play{display:none} .userpaused #pp .play{display:block} .userpaused #pp .pause{display:none}
+
+/* slide shell */
+.slide{position:absolute;inset:0;background:var(--bg);color:var(--fg);overflow:hidden;will-change:transform,opacity}
+.bgl{position:absolute;inset:0;pointer-events:none}
+.blob{position:absolute;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:var(--o,.5);animation:drift var(--t,16s) ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(var(--dx,3rem),var(--dy,-4rem)) scale(1.15)}}
+.grain{position:absolute;inset:0;opacity:.2;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+.c{position:absolute;inset:0;padding:8.8rem 3rem 4rem;display:flex;flex-direction:column;z-index:1}
+.c.center{text-align:center;align-items:center}
+.sp{flex:1 1 0;min-height:0} .sp2{flex:2 1 0;min-height:0}
+
+/* slide transitions */
+.t-zoom{animation:tz .8s var(--ease) both}
+@keyframes tz{from{opacity:0;transform:scale(1.14)}}
+.t-up{animation:tu .8s var(--ease) both}
+@keyframes tu{from{transform:translateY(100%)}}
+.t-iris{animation:ti 1s cubic-bezier(.4,0,.2,1) both}
+@keyframes ti{from{clip-path:circle(0% at var(--tx,50%) var(--ty,62%))}to{clip-path:circle(150% at var(--tx,50%) var(--ty,62%))}}
+.t-wipe{animation:tw .9s cubic-bezier(.5,0,.15,1) both}
+@keyframes tw{from{clip-path:polygon(100% 0,100% 0,100% 100%,135% 100%)}to{clip-path:polygon(-35% 0,100% 0,100% 100%,0 100%)}}
+.t-drop{animation:td .8s var(--ease) both}
+@keyframes td{from{transform:translateY(-100%)}}
+.slide.leave{animation:lv .8s var(--ease) both}
+@keyframes lv{to{transform:scale(.9);opacity:.3}}
+
+/* reveals */
+.r{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i,0)*110ms + var(--base,350ms))}
+@keyframes rise{from{opacity:0;transform:translateY(2.6rem)}}
+.pop{animation:pop .7s var(--spring) both;animation-delay:calc(var(--i,0)*110ms + var(--base,350ms))}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+.fade{animation:fade 1s ease both;animation-delay:calc(var(--i,0)*110ms + var(--base,350ms))}
+@keyframes fade{from{opacity:0}}
+.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.1em .08em .16em;margin:-.1em -.08em -.16em}
+.w>span{display:inline-block;animation:up .9s var(--ease) both;animation-delay:calc(var(--i,0)*80ms + var(--base,350ms))}
+@keyframes up{from{transform:translateY(125%) rotate(7deg)}}
+
+/* type */
+.kick{font:600 1.25rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.9;display:flex;align-items:center;gap:.7rem}
+.kick b{color:var(--a1);font-weight:700}
+.h{font:700 4.2rem/1.04 var(--serif);letter-spacing:-.02em}
+.h.s{font-size:3.3rem}
+.h em,.p em,.it{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--a1)}
+.huge{font:700 12rem/.92 var(--serif);letter-spacing:-.04em;display:inline-block;white-space:nowrap;font-variant-numeric:lining-nums}
+.p{font:400 1.85rem/1.38 var(--sans);opacity:.9}
+.p b,.p strong{font-weight:700;opacity:1}
+.p.l{font-size:2.15rem;line-height:1.32}
+.mono{font-family:var(--mono)}
+.sm{font:500 1.25rem/1.4 var(--mono);letter-spacing:.04em;opacity:.62}
+.grad{background:linear-gradient(100deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.cur{display:inline-block;width:.5em;height:.95em;background:var(--a1);vertical-align:-.1em;margin-left:.1em;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:.8rem}
+.chip{display:inline-flex;align-items:baseline;gap:.6rem;padding:.9rem 1.4rem;border-radius:10rem;background:color-mix(in srgb,var(--fg) 11%,transparent);font:500 1.5rem/1.1 var(--sans);max-width:100%}
+.chip b{font:700 1.7rem/1 var(--serif);color:var(--a1)}
+.chip.solid{background:var(--a1);color:var(--bg)} .chip.solid b{color:inherit}
+.hr{height:.1rem;background:currentColor;opacity:.16;margin:2.2rem 0}
+.card{border-radius:2.2rem;padding:2rem;background:color-mix(in srgb,var(--fg) 8%,transparent);box-shadow:inset 0 0 0 .1rem color-mix(in srgb,var(--fg) 12%,transparent)}
+.clip1{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+/* intro */
+.term{border-radius:1.6rem;background:rgba(0,0,0,.42);box-shadow:inset 0 0 0 .1rem rgba(245,239,230,.12),0 2rem 5rem rgba(0,0,0,.35);font:500 1.45rem/1.75 var(--mono);overflow:hidden;text-align:left}
+.term .tb{display:flex;align-items:center;gap:.6rem;padding:1.1rem 1.4rem;background:rgba(245,239,230,.06);font-size:1.1rem;letter-spacing:.06em;opacity:.9}
+.term .tb i{width:.9rem;height:.9rem;border-radius:50%;background:var(--a1)} .term .tb i:nth-child(2){background:var(--a3)} .term .tb i:nth-child(3){background:var(--a2)}
+.term .tb span{margin-left:.6rem;opacity:.6}
+.term .bd{padding:1.3rem 1.6rem 1.5rem;min-height:12.6rem}
+.term .pr{color:var(--a1);font-weight:700}
+.term .ln{opacity:0;transform:translateY(.6rem);transition:opacity .3s,transform .3s;color:rgba(245,239,230,.62)}
+.term .ln.on{opacity:1;transform:none} .term .ln u{text-decoration:none;color:var(--a3);font-weight:700}
+.yr{font:700 16.5rem/.86 var(--serif);letter-spacing:-.05em;display:inline-block;white-space:nowrap}
+.hint{display:inline-flex;align-items:center;gap:.8rem;font:600 1.25rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.hint i{display:inline-block;font-style:normal;animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(.6rem)}}
+
+/* big number */
+.dots{display:grid;gap:var(--g);grid-template-columns:repeat(var(--n),1fr)}
+.dots i{aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.16;animation:dot .5s var(--spring) both;animation-delay:calc(var(--k)*9ms + 900ms)}
+.dots i.on{opacity:var(--o,1)}
+@keyframes dot{from{transform:scale(0)}}
+
+/* clock */
+.clock{position:relative;width:35rem;height:35rem;margin:0 auto}
+.clock svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.clock .bar{transform-box:fill-box;transform-origin:50% 100%;animation:growY .9s var(--ease) both;animation-delay:calc(var(--i)*38ms + 500ms)}
+@keyframes growY{from{transform:scaleY(0)}}
+.clock .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.clock .mid b{font:700 2.9rem/1 var(--serif);letter-spacing:-.02em;color:var(--a1)}
+.clock .mid span{font:600 .9rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-top:.6rem}
+.clock .spin{transform-origin:150px 150px;animation:sweep 1.5s var(--ease) both;animation-delay:.45s}
+@keyframes sweep{from{transform:rotate(-360deg);opacity:0}}
+
+/* week bars + streak */
+.week{display:flex;gap:.9rem;align-items:flex-end;height:8.4rem}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:.6rem;height:100%;justify-content:flex-end;font:600 1.1rem/1 var(--mono);opacity:.9}
+.week i{display:block;width:100%;border-radius:.6rem;background:color-mix(in srgb,var(--fg) 28%,transparent);min-height:.4rem;transform-origin:bottom;animation:growY .8s var(--ease) both;animation-delay:calc(var(--i)*70ms + 700ms)}
+.week .top i{background:linear-gradient(var(--a1),var(--a2))} .week .top{color:var(--a1)}
+.streak{display:grid;grid-template-columns:repeat(var(--n,7),1fr);gap:.7rem}
+.streak i{aspect-ratio:1;border-radius:.9rem;background:var(--a1);opacity:var(--o);display:grid;place-items:center;font:normal 1.6rem/1 var(--sans);animation:cell .5s var(--spring) both;animation-delay:calc(var(--k)*55ms + var(--base,1200ms))}
+.streak i.last{opacity:1;background:linear-gradient(135deg,var(--a3),var(--a1));box-shadow:0 0 2.4rem var(--a1)}
+@keyframes cell{from{opacity:0;transform:scale(.2) rotate(-25deg)}}
+
+/* voice */
+.quote{border-radius:2rem;background:var(--fg);color:var(--bg);padding:1.8rem 2rem 2rem;box-shadow:0 2rem 4rem rgba(27,15,20,.22);text-align:left}
+.quote .q{font:700 3rem/1.15 var(--mono);letter-spacing:-.03em;overflow-wrap:anywhere}
+.quote .q .pr{color:var(--a1)}
+.quote .sm{opacity:.6}
+
+/* manners */
+.mrow{display:flex;align-items:baseline;justify-content:space-between;gap:1.2rem;padding:1.5rem 0;border-bottom:.1rem solid color-mix(in srgb,var(--fg) 16%,transparent)}
+.mrow .wd{font:500 italic 5.2rem/1 var(--serif);letter-spacing:-.02em}
+.mrow .ct{font:700 5.2rem/1 var(--serif);letter-spacing:-.03em;color:var(--a1)}
+.mrow:nth-child(2) .ct{color:var(--a3)} .mrow:nth-child(3) .ct{color:var(--a2)}
+
+/* catchphrases */
+.ultra{font:700 italic 8.4rem/1.1 var(--serif);letter-spacing:-.04em;display:inline-block;white-space:nowrap;padding:0 .08em .08em 0}
+.badge{display:inline-grid;place-items:center;min-width:8rem;height:8rem;padding:0 1.4rem;border-radius:10rem;background:var(--a3);color:var(--bg);font:700 3rem/1 var(--serif);transform:rotate(-8deg);animation:stamp .6s var(--spring) both;animation-delay:1.3s}
+@keyframes stamp{from{opacity:0;transform:scale(2.4) rotate(18deg)}to{opacity:1;transform:rotate(-8deg)}}
+.open{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.6rem}
+.open span{font:700 var(--fs,3rem)/1.1 var(--serif);letter-spacing:-.02em;opacity:var(--o,1)}
+.open span sup{font:600 1.1rem/1 var(--mono);letter-spacing:.02em;margin-left:.3rem;color:var(--a1);vertical-align:super}
+.mq{overflow:hidden;margin:0 -3rem;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mq div{display:inline-flex;gap:2.4rem;white-space:nowrap;padding-right:2.4rem;font:700 italic 3.4rem/1.25 var(--serif);animation:mq var(--t,26s) linear infinite}
+.mq.rev div{animation-direction:reverse}
+.mq span:nth-child(odd){color:transparent;-webkit-text-stroke:.12rem var(--a1)}
+.mq span:nth-child(3n){color:var(--a3);-webkit-text-stroke:0}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* tools */
+.trow{margin-bottom:1.25rem}
+.trow .tl{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font:600 1.5rem/1 var(--mono);margin-bottom:.65rem}
+.trow .tl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.trow .tl span:last-child{opacity:.7;font-weight:500;flex:none}
+.trow .tk{height:1.3rem;border-radius:1rem;background:color-mix(in srgb,var(--fg) 9%,transparent);overflow:hidden}
+.trow .tk i{display:block;height:100%;width:calc(var(--w)*100%);min-width:1.3rem;border-radius:1rem;background:color-mix(in srgb,var(--a1) 60%,transparent);transform-origin:left;animation:growX 1s var(--ease) both;animation-delay:calc(var(--i)*110ms + 500ms)}
+.trow:first-child .tk i{background:linear-gradient(90deg,var(--a2),var(--a3))}
+@keyframes growX{from{transform:scaleX(0)}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.tile{border-radius:1.8rem;padding:1.4rem 1.6rem 1.5rem;background:color-mix(in srgb,var(--fg) 8%,transparent);min-width:0}
+.tile b{display:block;font:700 3.2rem/1 var(--serif);letter-spacing:-.02em;color:var(--a1)}
+.tile span{display:block;font:500 1.3rem/1.3 var(--sans);opacity:.8;margin-top:.6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* robots */
+.army{display:grid;grid-template-columns:repeat(10,1fr);gap:.7rem .5rem}
+.army svg{width:100%;aspect-ratio:1;animation:pop .5s var(--spring) both;animation-delay:calc(var(--k)*22ms + 900ms)}
+.army .bot{color:var(--a1)} .army .me{color:var(--fg);opacity:.5}
+.legend{display:flex;gap:1.8rem;font:600 1.2rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:.6rem} .legend svg{width:1.8rem;height:1.8rem}
+
+/* marathon */
+.track{width:100%;height:9rem;overflow:visible}
+.track .run{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s cubic-bezier(.5,0,.2,1) both;animation-delay:.8s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.track .flag{transform-box:fill-box;transform-origin:0 100%;animation:pop .6s var(--spring) both;animation-delay:3s}
+
+/* books */
+.books{width:30rem;height:25rem;overflow:visible;display:block;margin:0 auto}
+.books .bk{transform-box:fill-box;transform-origin:center;animation:bdrop .7s var(--spring) both;animation-delay:calc(var(--i)*130ms + 600ms)}
+@keyframes bdrop{from{opacity:0;transform:translateY(-9rem) rotate(-7deg)}}
+
+/* models */
+.stack{display:flex;height:3.4rem;border-radius:1.2rem;overflow:hidden;gap:.3rem;transform-origin:left;animation:growX 1.2s var(--ease) both;animation-delay:.9s}
+.stack i{display:block;min-width:.6rem}
+.mlist div{display:flex;align-items:center;gap:1rem;padding:1.05rem 0;font:600 1.7rem/1 var(--sans);border-bottom:.1rem solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.mlist i{width:1.2rem;height:1.2rem;border-radius:.4rem;flex:none}
+.mlist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mlist b{margin-left:auto;font:700 1.9rem/1 var(--serif);flex:none}
+
+/* built */
+.diff{border-radius:1.8rem;overflow:hidden;font:600 1.5rem/1 var(--mono);background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 .1rem color-mix(in srgb,var(--fg) 12%,transparent)}
+.diff .hd{padding:1.1rem 1.6rem;opacity:.55;font-size:1.15rem;letter-spacing:.04em}
+.diff .ad,.diff .rm{display:flex;align-items:baseline;gap:1.2rem;padding:1.5rem 1.8rem;font-size:1.6rem}
+.diff .ad{background:color-mix(in srgb,var(--a1) 16%,transparent);color:var(--a1)}
+.diff .rm{background:color-mix(in srgb,var(--a2) 15%,transparent);color:var(--a2)}
+.diff .n{font:700 4.6rem/1 var(--serif);letter-spacing:-.03em}
+.exts{display:flex;gap:.3rem;height:5.4rem;border-radius:1.4rem;overflow:hidden;transform-origin:left;animation:growX 1.1s var(--ease) both;animation-delay:1.2s}
+.exts div{display:flex;align-items:flex-end;padding:.8rem .9rem;font:700 1.3rem/1 var(--mono);color:var(--bg);min-width:0;overflow:hidden;white-space:nowrap}
+
+/* archetype */
+.drum{position:absolute;left:0;right:0;top:36%;text-align:center;animation:drumout .45s ease-in both;animation-delay:2.6s;padding:0 3rem}
+@keyframes drumout{to{opacity:0;transform:scale(1.25)}}
+.reel{height:5.6rem;overflow:hidden;margin-top:1.8rem;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.reel div{animation:reel 2.5s cubic-bezier(.2,.6,.2,1) both;animation-delay:.2s}
+.reel p{height:5.6rem;font:700 italic 3.4rem/5.6rem var(--serif);color:var(--a1);white-space:nowrap}
+@keyframes reel{from{transform:translateY(0)}to{transform:translateY(calc(-100% + 5.6rem))}}
+.medal{position:relative;width:17rem;height:17rem;display:grid;place-items:center;margin:0 auto}
+.medal .rays{position:absolute;inset:-5.5rem;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--a1) 34%,transparent) 0 7.5deg,transparent 7.5deg 15deg);-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 100%);mask-image:radial-gradient(closest-side,#000 30%,transparent 100%);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.medal .disc{position:relative;width:15rem;height:15rem;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,var(--a3),var(--a1) 55%,var(--a2));box-shadow:0 0 0 .7rem color-mix(in srgb,var(--a1) 22%,transparent),0 2rem 6rem color-mix(in srgb,var(--a1) 55%,transparent);font:normal 7.6rem/1 var(--sans)}
+.traits{display:flex;flex-direction:column;gap:.9rem;align-items:center;width:100%}
+.traits div{padding:1.1rem 1.8rem;border-radius:1.6rem;background:color-mix(in srgb,var(--fg) 9%,transparent);font:500 1.6rem/1.25 var(--sans);max-width:100%;box-shadow:inset 0 0 0 .1rem color-mix(in srgb,var(--fg) 12%,transparent)}
+.traits div::before{content:"✦";color:var(--a1);margin-right:.8rem}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* summary */
+.cardwrap{position:relative;height:63rem;aspect-ratio:9/16;border-radius:2.4rem;overflow:hidden;box-shadow:0 0 0 .1rem rgba(245,239,230,.16),0 3rem 8rem rgba(0,0,0,.55);animation:cardin 1.1s var(--ease) both;animation-delay:.3s}
+@keyframes cardin{from{opacity:0;transform:translateY(6rem) rotate(-5deg) scale(.86)}}
+.cardwrap canvas{width:100%;height:100%;display:block}
+.cardwrap::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-120%);animation:sheen 1.4s ease-out both;animation-delay:1.2s}
+@keyframes sheen{to{transform:translateX(120%)}}
+.btns{display:flex;gap:1rem;width:100%;justify-content:center}
+.btn{appearance:none;border:0;cursor:pointer;height:5.2rem;padding:0 2.4rem;border-radius:10rem;font:700 1.6rem/1 var(--sans);display:inline-flex;align-items:center;gap:.8rem;background:var(--a1);color:#1B0F14;transition:transform .15s}
+.btn:active{transform:scale(.95)}
+.btn.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 .15rem color-mix(in srgb,var(--fg) 35%,transparent)}
+.btn svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* pause, static, reduced motion */
+.paused .slide *,.paused .slide{animation-play-state:paused!important}
+/* every keyframe above starts from a hidden state and ends at the element's own style, so "no animation" is the final frame */
+.static *,.static *::before,.static *::after{animation:none!important;transition:none!important}
+.static .drum{display:none}
+.static .track .run{stroke-dashoffset:0}
+</style>
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div>
+<div id="backgrain" class="grain" aria-hidden="true"></div>
+<main id="phone" tabindex="0" aria-roledescription="story" aria-label="Claude Code Wrapped. Use the arrow keys to move between slides.">
+  <div id="deck"></div>
+  <header id="chrome">
+    <div id="bars" aria-hidden="true"></div>
+    <div id="brand"><span class="mark" aria-hidden="true"><b>&gt;_</b></span><span class="nm">Claude Code Wrapped</span>
+      <button id="pp" type="button" aria-label="Pause or play"><svg class="pause" viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z"/></svg></button>
+    </div>
+  </header>
+  <div id="live" class="sr" aria-live="polite"></div>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="g-bot" viewBox="0 0 24 24"><path d="M12 1.6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="1.8" r="1.5" fill="currentColor"/><rect x="2.5" y="5" width="19" height="16" rx="5.5" fill="currentColor"/><g class="eye" fill="var(--bg)"><circle cx="8.3" cy="12" r="2.1"/><circle cx="15.7" cy="12" r="2.1"/></g><rect x="8.5" y="16.2" width="7" height="1.7" rx=".85" fill="var(--bg)" opacity=".7"/></symbol>
+  <symbol id="g-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.6" fill="currentColor"/><path d="M3.5 22c0-5 3.8-8 8.5-8s8.5 3 8.5 8z" fill="currentColor"/></symbol>
+</defs></svg>
+<script>
+(function(){
+'use strict';
+const DATA = /*__STATS__*/null;
+const SHARE_BUILD = /*__SHARE__*/false;
+
+const qs = new URLSearchParams(location.search);
+const STATIC = qs.has('static');
+const SHARE = SHARE_BUILD || qs.has('share');
+const REDUCED = STATIC || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const P = !SHARE; // personal details allowed
+
+/* ---------- data access ---------- */
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+const S = obj(DATA);
+const meta = obj(S.meta), T = obj(S.totals), RH = obj(S.rhythm), V = obj(S.voice), TL = obj(S.tools),
+      RB = obj(S.robots), MA = obj(S.marathon), FI = obj(S.files), AR = obj(S.archetype), FUN = obj(S.fun);
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+const pos = v => typeof v === 'number' && isFinite(v) && v > 0;
+const str = v => (typeof v === 'string' && v.trim()) ? v.trim() : null;
+const pairs = a => Array.isArray(a) ? a.filter(p => Array.isArray(p) && str(String(p[0] ?? '')) && pos(+p[1])).map(p => [String(p[0]).trim(), +p[1]]) : [];
+const sum = a => a.reduce((s, v) => s + v, 0);
+
+/* ---------- formatting ---------- */
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+const trim0 = s => s.replace(/\.0$/, '');
+function compact(n){
+  const a = Math.abs(n);
+  if (a >= 1e12) return trim0((n/1e12).toFixed(1)) + 'T';
+  if (a >= 1e9) return trim0((n/1e9).toFixed(1)) + 'B';
+  if (a >= 1e6) return trim0((n/1e6).toFixed(1)) + 'M';
+  if (a >= 1e5) return Math.round(n/1e3) + 'K';
+  if (a >= 1e4) return trim0((n/1e3).toFixed(1)) + 'K';
+  return fmtInt(n);
+}
+const one = n => trim0((Math.round(n*10)/10).toFixed(1));
+const pct = n => (n > 0 && n < 1 ? '<1' : n >= 10 ? String(Math.round(n)) : one(n)) + '%';
+const plural = (n, w, ws) => (Math.round(n) === 1 ? w : (ws || w + 's'));
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dateShort(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  return MONTHS[+m[2]-1] + ' ' + (+m[3]);
+}
+function hour12(h){ h = ((Math.round(h) % 24) + 24) % 24; return (h % 12 === 0 ? 12 : h % 12) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+function durText(min){
+  min = Math.max(1, Math.round(min));
+  if (min < 60) return min + 'm';
+  const hh = Math.floor(min/60), mm = min % 60;
+  return hh + 'h ' + String(mm).padStart(2,'0') + 'm';
+}
+function durWords(min){
+  if (min < 1) return 'under a minute';
+  min = Math.round(min);
+  if (min < 60) return min + ' ' + plural(min, 'minute');
+  const hh = Math.round(min/6)/10;
+  return trim0(hh.toFixed(1)) + ' ' + (hh === 1 ? 'hour' : 'hours');
+}
+function longerThan(min){
+  const table = [[1440,'an entire day on Earth'],[840,'a flight from New York to Tokyo'],[684,'the whole Lord of the Rings trilogy, extended cut'],[480,'a full workday'],[420,'a flight from New York to London'],[240,'running an actual marathon'],[175,'The Godfather'],[120,'a feature film'],[90,'a football match'],[45,'an episode of prestige TV'],[22,'a sitcom episode'],[5,'boiling an egg']];
+  for (const [m, what] of table) if (min >= m) return what;
+  return null;
+}
+
+/* ---------- dom ---------- */
+function attrs(e, a){
+  if (!a) return;
+  if (a.style) e.style.cssText = a.style;
+  for (const k in a){
+    const v = a[k];
+    if (v == null || v === false || k === 'style') continue;
+    if (k === 'class') e.setAttribute('class', v);
+    else if (k === 'i') e.style.setProperty('--i', v);
+    else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+}
+function kids(e, ...list){
+  for (const k of list.flat(Infinity)){
+    if (k == null || k === false || k === '') continue;
+    e.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const h = (tag, a, ...c) => { const e = document.createElement(tag); attrs(e, a); return kids(e, c); };
+const s = (tag, a, ...c) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); attrs(e, a); return kids(e, c); };
+const b = (...c) => h('b', null, ...c);
+const em = (...c) => h('em', null, ...c);
+/** Split text into masked words that slide up one after another. */
+function words(text, start, step){
+  const out = [];
+  String(text).split(/\s+/).filter(Boolean).forEach((w, k) => {
+    if (k) out.push(' ');
+    out.push(h('span', {class:'w'}, h('span', {i: (start || 0) + k * (step || 1)}, w)));
+  });
+  return out;
+}
+let slideNo = 1;
+const kick = (text, i) => h('div', {class:'kick r', i: i || 0}, b(String(slideNo).padStart(2, '0')), text);
+/** Split text into letters that pop in one after another. Do not put gradient text on the parent. */
+function chars(text, start){
+  return [...String(text)].map((ch, k) => h('span', {class:'ch', i: (start || 0) + k}, ch));
+}
+const star = () => s('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'}, s('path', {d:'M12 0c1 7 4 10 12 12-8 2-11 5-12 12-1-7-4-10-12-12 8-2 11-5 12-12z', fill:'currentColor'}));
+const arrow = () => s('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'}, s('path', {d:'M3 12h17m0 0l-6-6m6 6l-6 6', fill:'none', stroke:'currentColor', 'stroke-width':2.6, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+const spark = style => { const e = star(); e.setAttribute('class', 'spark'); e.setAttribute('data-decor', ''); e.style.cssText = style; return e; };
+/** A moving text band. Every second item is set in the italic serif. */
+function band(items, style, cls){
+  const row = () => items.map((tx, k) => [h(k % 2 ? 'i' : 'span', null, tx), star()]);
+  const reps = Math.max(4, 2 * Math.ceil(60 / Math.max(6, items.join('').length + items.length * 3)));
+  return h('div', {class:'band' + (cls ? ' ' + cls : ''), style, 'aria-hidden':'true', 'data-decor':''}, h('div', null, Array.from({length: reps}, row)));
+}
+/** Giant outlined type behind the content. The text is drawn by CSS so screen readers skip it. */
+const echo = (text, style) => h('div', {class:'echo', 'data-t': String(text), style, 'aria-hidden':'true', 'data-decor':''});
+const stk = (cls, style, ...c) => h('div', {class:'stk ' + cls, style, 'data-decor':''}, ...c);
+const use = (id, cls, k) => { const e = s('svg', {viewBox:'0 0 24 24', class: cls, style: k == null ? null : '--k:' + k}, s('use', {href:'#' + id})); return e; };
+
+/* ---------- moods ---------- */
+/* bg + fg set the contrast. a1..a3 are text-safe accents on that bg. mesh are the gradient blobs: [color, opacity]. */
+const WHITE = '#F6F2FF', INK = '#0B0614';
+const M = {
+  intro:   {bg:'#06041A', fg:WHITE, a1:'#7DF9FF', a2:'#C9A4FF', a3:'#FF8ADB', mesh:[['#5B21FF',.95],['#0091FF',.7],['#FF2E93',.75],['#2A0FB0',.9],['#8A2BFF',.7]]},
+  big:     {bg:'#FF4D6D', fg:'#16020C', a1:'#FFF6D6', a2:'#FFE14A', a3:'#FFFFFF', mesh:[['#FF8A00',.95],['#FFC53D',.8],['#FF2E93',.9],['#FF6A3D',.8],['#FFA8C0',.7]]},
+  rhythm:  {bg:'#050718', fg:'#F2F5FF', a1:'#D4FF3A', a2:'#5CE8FF', a3:'#C3A6FF', mesh:[['#2B3BFF',.95],['#00897B',.6],['#6A1BFF',.8],['#0A1E7A',.9],['#0057FF',.7]]},
+  streak:  {bg:'#1C0400', fg:'#FFF4E4', a1:'#FFE14A', a2:'#FF9A3D', a3:'#FF7AA8', mesh:[['#E63200',.9],['#D96A00',.65],['#E00B60',.8],['#8A1200',.9],['#FF4A1F',.6]]},
+  voice:   {bg:'#FFE4D2', fg:'#1A0B2E', a1:'#5B21FF', a2:'#E0146E', a3:'#D9480F', mesh:[['#C9A7FF',.95],['#FF9EC4',.9],['#FFC98A',.9],['#B8C8FF',.85],['#FFB3A1',.8]]},
+  manners: {bg:'#2A0038', fg:'#FFF1F8', a1:'#FFB3DA', a2:'#FFD86B', a3:'#8CF5FF', mesh:[['#E0127E',.85],['#7A1CFF',.9],['#E0503F',.6],['#3A0CA3',.9],['#B8006A',.8]]},
+  catch:   {bg:'#1230E8', fg:'#F4F7FF', a1:'#D6FF3F', a2:'#7DF9FF', a3:'#FFB3EC', mesh:[['#0A1AA8',.95],['#3D5BFF',.8],['#0077E0',.7],['#5A1BFF',.9],['#0B22C9',.8]]},
+  tools:   {bg:'#021A16', fg:'#EFFFF8', a1:'#5BFFC4', a2:'#C6FF3D', a3:'#5BC8FF', mesh:[['#00805F',.9],['#0057D9',.75],['#00A37A',.6],['#064B3A',.9],['#1A4BE0',.6]]},
+  robots:  {bg:'#E9E4FF', fg:'#130A30', a1:'#5B21FF', a2:'#E0146E', a3:'#0077D9', mesh:[['#9BE7FF',.95],['#FFB3EC',.95],['#C2FFD9',.9],['#B9A4FF',.9],['#FFE0A6',.85]]},
+  marathon:{bg:'#FF6A1F', fg:'#1A0410', a1:'#FFF6D6', a2:'#FFE14A', a3:'#FFFFFF', mesh:[['#FFC400',.9],['#FF2E7E',.85],['#FF8A00',.8],['#FF4B4B',.8],['#FFD98A',.7]]},
+  quest:   {bg:'#002B36', fg:'#F0FFFA', a1:'#FFD84A', a2:'#6BFFCB', a3:'#FF9EC4', mesh:[['#00A3A3',.9],['#0057D9',.6],['#00B36B',.6],['#013A63',.9],['#14B8A6',.7]]},
+  holes:   {bg:'#08060F', fg:'#F4F1FF', a1:'#B6FF3C', a2:'#FF5CA8', a3:'#5CE8FF', mesh:[['#3B0A57',.85],['#0B3D2E',.7],['#5A0A3C',.7],['#0A1440',.9],['#1F4D00',.5]]},
+  style:   {bg:'#FFB8DE', fg:'#2A0030', a1:'#4B1BE0', a2:'#C4004B', a3:'#00624D', mesh:[['#FF7AC8',.9],['#FFD0A6',.85],['#C9A7FF',.8],['#FF9EC4',.9],['#FFE98A',.7]]},
+  tokens:  {bg:'#12003A', fg:'#FFF6E4', a1:'#FFD84A', a2:'#FF8ADB', a3:'#8CF5FF', mesh:[['#6A00FF',.95],['#D116A8',.7],['#2B0B8A',.9],['#9A3BFF',.7],['#4A00D1',.8]]},
+  models:  {bg:'#D8F6FF', fg:'#06122E', a1:'#1D2BFF', a2:'#C4127E', a3:'#00786A', mesh:[['#6BE4FF',.95],['#9AA5FF',.9],['#C8FFD9',.9],['#7FD0FF',.85],['#E3C8FF',.9]]},
+  built:   {bg:'#C8FF2E', fg:'#0B1A00', a1:'#0B3BFF', a2:'#C4127E', a3:'#00624D', mesh:[['#3CFF9E',.95],['#FFF04A',.9],['#00D9B8',.8],['#E4FF7A',.9],['#8CFF5A',.85]]},
+  arch:    {bg:'#05030F', fg:'#FBF7FF', a1:'#FFD86B', a2:'#FF8ADB', a3:'#7DF9FF', mesh:[['#D1127E',.8],['#6A1BFF',.95],['#0077D9',.7],['#B36B00',.55],['#2B0B8A',.9]]},
+  sum:     {bg:'#06041A', fg:WHITE, a1:'#7DF9FF', a2:'#C9A4FF', a3:'#FF8ADB', mesh:[['#5B21FF',.9],['#FF2E93',.6],['#0091FF',.6],['#2A0FB0',.9],['#8A2BFF',.6]]},
+};
+const isDark = m => m.fg !== '#16020C' && /^#[EF]/i.test(m.fg);
+/* blob layouts: left, top, width (% of slide width), drift x, drift y (rem), seconds */
+const MESH = [
+  [[-38,-14,120,6,5,17],[38,-22,100,-5,6,21],[-34,48,105,7,-5,19],[34,56,125,-6,-6,23],[2,24,72,5,-7,15]],
+  [[30,-18,125,-6,5,19],[-40,-6,100,6,7,16],[40,44,105,-7,-4,22],[-36,58,120,6,-6,18],[10,30,70,-5,6,14]],
+  [[-30,56,125,6,-6,20],[36,30,100,-6,5,17],[-40,-20,110,7,6,23],[30,-24,95,-5,7,15],[-8,22,70,6,-5,18]],
+];
+
+/* ---------- slides ---------- */
+const prompts = pos(T.prompts_typed) ? T.prompts_typed : null;
+const year = num(meta.year) ? String(Math.round(meta.year)) : null;
+const name = P ? str(meta.name) : null;
+const hours = (Array.isArray(RH.hours) && RH.hours.length === 24) ? RH.hours.map(v => pos(v) ? v : 0) : null;
+const hoursOK = !!hours && sum(hours) > 0;
+const peakHour = num(RH.peak_hour) != null ? ((Math.round(RH.peak_hour) % 24) + 24) % 24 : (hoursOK ? hours.indexOf(Math.max(...hours)) : null);
+const toolTop = pairs(TL.top);
+const models = pairs(S.models);
+const robotSessions = pos(RB.sessions) ? RB.sessions : (pos(T.sessions_robot) ? T.sessions_robot : null);
+const novels = pos(FUN.novels) ? FUN.novels : null;
+const novelTitle = (str(FUN.novel_ref) || 'War and Peace').replace(/\s*\(.*$/, '') || 'War and Peace';
+const winStart = dateShort(obj(meta.window).start), winEnd = dateShort(obj(meta.window).end);
+
+const detailStart = dateShort(obj(meta.detail_window).start);
+/** Tools, tokens and models can cover a shorter span than prompts. Say so. */
+const since = i => (detailStart && detailStart !== winStart) ? h('div', {class:'sm fade', i, style:'margin-top:1.2rem'}, 'Counted since ' + detailStart + ', as far back as session logs go.') : null;
+const SLIDES = [];
+const slide = def => SLIDES.push(def);
+
+/* 1. intro */
+slide({id:'intro', mood:M.intro, trans:'zoom', dur:7000, when:() => true, render(c, x){
+  c.classList.add('center');
+  const total = (pos(T.sessions_you) ? T.sessions_you : 0) + (robotSessions || 0);
+  const cmd = 'claude --wrapped' + (year ? ' ' + year : '');
+  const cmdEl = h('span'), lines = [
+    total ? 'reading ' + fmtInt(total) + ' sessions' : 'reading your sessions',
+    'counting every prompt', 'judging your manners (kindly)',
+  ].map(tx => h('div', {class:'ln'}, tx + ' ... ', h('u', null, 'done')));
+  cmdEl.textContent = cmd;
+  x.tick(t => {
+    const n = Math.max(0, Math.min(cmd.length, Math.floor((t - 600) / 55)));
+    if (cmdEl.textContent.length !== n) cmdEl.textContent = cmd.slice(0, n);
+    const t0 = 600 + cmd.length * 55 + 250;
+    lines.forEach((l, k) => l.classList.toggle('on', t > t0 + k * 380));
+  });
+  c.style.setProperty('--base', '300ms');
+  x.decor(spark('left:7%;top:44%;--sz:2.6rem'), spark('right:9%;top:13%;--sz:3.6rem;--col:var(--a3);--t:2.6s'), spark('right:16%;bottom:17%;--sz:2rem;--col:#D4FF3A;--t:4s'));
+  const who = name && name.length <= 16 ? name + '’s' : 'Your';
+  kids(c,
+    h('div', {class:'sp'}),
+    h('div', {class:'r', style:'width:100%'}, h('div', {class:'term'},
+      h('div', {class:'tb'}, h('i'), h('i'), h('i'), h('span', null, '~/.claude')),
+      h('div', {class:'bd'}, h('div', null, h('span', {class:'pr'}, '$ '), cmdEl, h('span', {class:'cur'})), lines))),
+    h('div', {class:'sp'}),
+    h('div', {style:'--base:2700ms;width:100%;position:relative'},
+      h('div', {class:'ser', style:'font-size:6rem;text-align:left;margin-bottom:-1.2rem;position:relative;z-index:1'}, chars(who, 0)),
+      year ? h('div', null, x.fill(h('span', {class:'yr grad slam', i:3, style:'transform-origin:50% 60%'}, year), 26)) : h('div', {class:'h', style:'font-size:7rem'}, words('year', 1)),
+      h('div', {class:'h', style:'font-size:2.8rem;text-align:right;margin-top:-.4rem'}, h('em', null, words('with', 6)), ' ', words('Claude Code', 7)),
+      h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.6rem;top:-2.2rem;--rot:14deg;--sz:10.5rem;--sb:#D4FF3A;--sf:#0B0614;--d:3.5s;font-size:1.05rem'}, h('span', null, 'it’s', h('b', {style:'font-size:2.1em'}, 'Wrapped'), 'season'))),
+    h('div', {class:'p r', i:10, style:'--base:2700ms;margin-top:1.4rem'}, 'We read the logs so you don’t have to.'),
+    h('div', {class:'sp'}),
+    band(['Claude Code Wrapped', year || 'your year', 'prompts', 'robots', 'tokens', 'receipts'], '--rot:-3deg;--d:3.4s', 'flow'),
+    h('div', {class:'sp'}),
+    h('div', {style:'--base:3600ms;display:flex;flex-direction:column;gap:1.3rem;align-items:center'},
+      h('div', {class:'hint fade', i:2, 'data-decor':''}, 'tap to begin', arrow()),
+      (winStart && winEnd) ? h('div', {class:'sm fade', i:0}, winStart + ' to ' + winEnd + (year ? ', ' + year : '')) : null));
+}});
+
+/* 2. the big number */
+slide({id:'big', mood:M.big, trans:'iris', when:() => !!prompts, render(c, x){
+  const da = pos(meta.days_active) ? Math.round(meta.days_active) : null;
+  const dw = pos(meta.days_in_window) ? Math.round(meta.days_in_window) : null;
+  const hrs = pos(T.hours_with_claude) ? T.hours_with_claude : null;
+  const perDay = da ? prompts / da : null;
+  let dots = null;
+  if (da && dw && dw >= da && dw >= 7 && dw <= 371){
+    const cols = dw <= 60 ? 15 : dw <= 126 ? 21 : 31;
+    const daily = (Array.isArray(RH.daily) && RH.daily.length === dw) ? RH.daily : null;
+    const mx = daily ? Math.max(1, ...daily.map(v => pos(v) ? v : 0)) : 1;
+    dots = h('div', {class:'dots', style:'--n:' + cols + ';--g:' + (cols > 21 ? '.4rem' : '.55rem'), 'aria-hidden':'true'});
+    for (let k = 0; k < dw; k++){
+      const on = daily ? pos(daily[k]) : k < da;
+      dots.appendChild(h('i', {class: on ? 'on' : null, style:'--k:' + k + (on && daily ? ';--o:' + (.45 + .55 * daily[k] / mx).toFixed(2) : '')}));
+    }
+  }
+  const share = da && dw ? da / dw : null;
+  const dayLine = share == null ? null : share >= .85 ? 'Basically roommates.' : share >= .6 ? 'That’s a real habit.' : share >= .3 ? 'A steady thing.' : 'Quality over quantity.';
+  const big = compactBig(prompts);
+  x.decor(echo(big, '--fs:52rem;right:-9rem;bottom:-7rem;--rot:-12deg;--o:.13'));
+  kids(c,
+    kick('the big number'),
+    h('div', {class:'sp'}),
+    h('div', {class:'ser', style:'font-size:5.4rem;margin-bottom:-.6rem'}, chars('You typed', 1)),
+    h('div', {style:'position:relative'}, x.fill(x.count(prompts, compactBig, {cls:'huge slam', i:5}), 30),
+      perDay && da > 1 ? stk('round', 'right:-1.2rem;top:-5.6rem;--rot:12deg;--sz:10rem;--d:1.5s', h('span', null, 'about', h('b', null, fmtInt(perDay)), 'a day')) : null),
+    h('div', {style:'margin-top:1rem'}, x.fill(h('span', {class:'huge out r', i:9}, plural(prompts, 'prompt') + '.'), 9.6)),
+    perDay && da > 1 ? h('div', {class:'p l r', i:11, style:'margin-top:1.4rem'}, 'About ', b(fmtInt(perDay)), ' a day, on the days you showed up.') : null,
+    h('div', {class:'sp'}),
+    dots ? h('div', {class:'r', i:13}, dots,
+      h('div', {class:'p', style:'margin-top:1.4rem'}, b(fmtInt(da) + ' of ' + fmtInt(dw) + ' days'), ' had you in the terminal. ', dayLine)) :
+      (da ? h('div', {class:'p l r', i:13}, b(fmtInt(da) + ' active ' + plural(da, 'day')), '.') : null),
+    hrs && hrs >= 1 ? h('div', {class:'p r', i:15, style:'margin-top:1rem'}, 'Roughly ', b(fmtInt(hrs) + ' ' + plural(hrs, 'hour')), ' side by side',
+      (detailStart && detailStart !== winStart) ? ' since ' + detailStart : '',
+      hrs >= 48 ? [', or ', b(one(hrs / 24) + ' days'), ' without blinking.'] : hrs >= 8 ? '. A proper working relationship.' : '.') : null);
+}});
+function compactBig(n){ return n >= 1e6 ? compact(n) : fmtInt(n); }
+
+/* 3. rhythm */
+slide({id:'rhythm', mood:M.rhythm, trans:'up', when:() => hoursOK, render(c, x){
+  const mx = Math.max(...hours), C = 150, R0 = 52, L = 76;
+  const svg = s('svg', {viewBox:'0 0 300 300', role:'img', 'aria-label':'Prompts by hour of day'});
+  svg.appendChild(s('circle', {cx:C, cy:C, r:R0 - 9, fill:'none', stroke:'currentColor', 'stroke-opacity':.14, 'stroke-width':1}));
+  svg.appendChild(s('circle', {cx:C, cy:C, r:R0 + L + 5, fill:'none', stroke:'currentColor', 'stroke-opacity':.3, 'stroke-width':1.2, 'stroke-dasharray':'1 5.89', 'stroke-linecap':'round'}));
+  // night arc, 10 PM to 5 AM (matches scan.py night_owl_pct)
+  const arc = (h0, h1, r) => { const p = a => [C + r * Math.sin(a), C - r * Math.cos(a)]; const [x0, y0] = p(h0 / 24 * 2 * Math.PI), [x1, y1] = p(h1 / 24 * 2 * Math.PI); return 'M' + x0 + ' ' + y0 + 'A' + r + ' ' + r + ' 0 0 1 ' + x1 + ' ' + y1; };
+  svg.appendChild(s('path', {class:'spin', d: arc(22, 29, R0 - 9), fill:'none', stroke:'var(--a2)', 'stroke-width':3.5, 'stroke-linecap':'round'}));
+  for (let k = 0; k < 24; k++){
+    const v = Math.pow(hours[k] / mx, .7), len = 7 + v * (L - 7), isPeak = k === peakHour;
+    svg.appendChild(s('g', {transform:'rotate(' + (k * 15) + ' ' + C + ' ' + C + ')'},
+      s('rect', {class:'bar', style:'--i:' + k, x: C - 4.3, y: C - R0 - len, width: 8.6, height: len, rx: 4.3,
+        fill: isPeak ? 'var(--a1)' : 'var(--fg)', 'fill-opacity': isPeak ? 1 : (hours[k] ? .3 + .5 * v : .13)})));
+  }
+  [['MIDNIGHT', 0], ['6 AM', 6], ['NOON', 12], ['6 PM', 18]].forEach(([tx, k]) => {
+    const a = k / 24 * 2 * Math.PI, r = R0 + L + 16;
+    svg.appendChild(s('text', {x: C + r * Math.sin(a), y: C - r * Math.cos(a) + 3.5, 'text-anchor': k === 6 ? 'start' : k === 18 ? 'end' : 'middle',
+      fill:'currentColor', 'fill-opacity':.8, style:'font:700 8.5px var(--mono);letter-spacing:.14em'}, tx));
+  });
+  const ph = peakHour;
+  const mood = ph == null ? null : (ph >= 5 && ph < 9) ? 'Early bird. The worm never stood a chance.' : ph < 5 || ph >= 22 ? 'The house is quiet. The prompts are not.' :
+    ph < 12 ? 'Coffee in, prompts out.' : ph < 14 ? 'Lunch is for prompting, apparently.' : ph < 18 ? 'The afternoon is your power hour.' : 'The evening shift. Dinner can wait.';
+  const owl = num(RH.night_owl_pct), wk = num(RH.weekend_pct);
+  const owlLine = owl == null ? null : owl >= 25 ? ['', pct(owl), ' of your prompts came after dark. Certified night owl.'] : owl >= 8 ? ['', pct(owl), ' after dark. A part-time owl.'] :
+    owl > 0 ? ['Only ', pct(owl), ' after dark. You actually sleep. Respect.'] : ['', 'Zero', ' late-night prompts. You actually sleep. Respect.'];
+  const tz = P ? str(RH.tz) : null;
+  if (ph != null) x.decor(echo(hour12(ph).replace(' ', ''), '--fs:34rem;right:-5rem;bottom:-5rem;--rot:-90deg;transform-origin:100% 100%;--o:.12'));
+  x.decor(spark('right:8%;top:17%;--sz:3rem'), spark('left:6%;top:63%;--sz:2rem;--col:var(--a2);--t:4s'));
+  kids(c,
+    kick('your rhythm'),
+    h('div', {class:'h', style:'margin-top:1.6rem'}, words('Your Claude', 1), ' ', h('em', null, words('o’clock', 3))),
+    h('div', {class:'sp'}),
+    h('div', {class:'clock fade', i:2}, svg,
+      ph != null ? h('div', {class:'mid'}, h('b', {class:'pop', i:12}, hour12(ph)), h('span', {class:'fade', i:14}, 'peak hour')) : null),
+    h('div', {class:'sp'}),
+    mood ? h('div', {class:'h s r', i:14}, mood) : null,
+    owlLine ? h('div', {class:'p r', i:16, style:'margin-top:1.1rem'}, owlLine[0], b(owlLine[1]), owlLine[2]) : null,
+    h('div', {class:'chips r', i:18, style:'margin-top:1.6rem'},
+      str(RH.peak_weekday) ? h('span', {class:'chip'}, b(RH.peak_weekday.trim() + 's'), 'hit hardest') : null,
+      wk != null ? h('span', {class:'chip'}, b(pct(wk)), wk >= 20 ? 'on weekends. Rest is optional.' : wk < 3 ? 'on weekends. Boundaries!' : 'on weekends') : null),
+    tz ? h('div', {class:'sm fade', i:20, style:'margin-top:1.3rem'}, 'Hours in ' + tz.replace(/_/g, ' ')) : null);
+}});
+
+/* 4. busiest day + streak */
+const busy = obj(RH.busiest_day), busyDate = dateShort(busy.date), streakN = pos(RH.longest_streak_days) ? Math.round(RH.longest_streak_days) : null;
+slide({id:'streak', mood:M.streak, trans:'wipe', when:() => (busyDate && pos(busy.prompts)) || (streakN && streakN > 1), render(c, x){
+  const wd = (Array.isArray(RH.weekdays) && RH.weekdays.length === 7) ? RH.weekdays.map(v => pos(v) ? v : 0) : null;
+  const hasBusy = busyDate && pos(busy.prompts);
+  const bp = hasBusy ? busy.prompts : 0;
+  let week = null;
+  if (wd && sum(wd) > 0){
+    const mx = Math.max(...wd), top = wd.indexOf(mx);
+    week = h('div', {class:'week r', i:6, role:'img', 'aria-label':'Prompts by weekday'}, ['M','T','W','T','F','S','S'].map((d, k) =>
+      h('div', {class: k === top ? 'top' : null}, h('i', {i:k, style:'height:' + Math.max(4, wd[k] / mx * 100).toFixed(1) + '%;flex:none;max-height:calc(100% - 1.8rem)'}), d)));
+  }
+  let cells = null;
+  if (streakN && streakN > 1){
+    const show = Math.min(streakN, 28), cols = show <= 7 ? show : show <= 16 ? 8 : show <= 21 ? 7 : 7;
+    const n = Math.max(cols, 5);
+    cells = h('div', {class:'streak', style:'--n:' + (show <= 16 && show > 7 ? 8 : n) + ';max-width:' + (show <= 7 ? show * 5.2 : 37) + 'rem', 'aria-hidden':'true'});
+    for (let k = 0; k < show; k++){
+      const last = k === show - 1;
+      cells.appendChild(h('i', {class: last ? 'last' : null, style:'--k:' + k + ';--o:' + (.25 + .6 * k / show).toFixed(2)}, last ? (streakN > show ? null : '🔥') : null));
+    }
+  }
+  if (streakN && streakN > 1) x.decor(echo(String(streakN), '--fs:50rem;right:-4rem;bottom:-9rem;--rot:8deg;--o:.13'));
+  kids(c,
+    kick(hasBusy ? 'your biggest day' : 'your streak'),
+    hasBusy ? [
+      h('div', {style:'margin-top:1rem;position:relative'}, x.fill(h('span', {class:'huge grad slam', i:1}, busyDate), 21),
+        stk('burst', 'right:-1.4rem;bottom:-8rem;--rot:10deg;--sz:10.5rem;--d:1.3s', h('span', null, h('b', null, fmtInt(bp)), plural(bp, 'prompt')))),
+      h('div', {class:'p l r', i:4, style:'margin-top:.4rem;padding-right:9rem'}, b(fmtInt(bp) + ' ' + plural(bp, 'prompt')), ' in one day. ',
+        bp >= 120 ? 'Were your fingers okay?' : bp >= 50 ? 'You were on one.' : 'A good day at the office.'),
+    ] : null,
+    h('div', {class:'sp'}),
+    week,
+    week && str(RH.peak_weekday) ? h('div', {class:'p r', i:8, style:'margin-top:1.2rem'}, em(RH.peak_weekday.trim() + 's'), ' are your day. Nobody book a meeting.') : null,
+    h('div', {class:'sp'}),
+    cells ? [
+      h('div', {class:'h r', i:10, style:'margin-bottom:1.4rem;display:flex;align-items:baseline;gap:1rem'}, x.count(streakN, fmtInt, {delay:1500, style:'font:400 7rem/.8 var(--num);color:var(--a1);letter-spacing:0'}), h('span', null, '-day ', em('streak'))),
+      cells,
+      h('div', {class:'p r', i:12, style:'margin-top:1.3rem;--base:1500ms'}, streakN >= 14 ? 'Your longest run without a day off. That’s not a streak, that’s a lifestyle.' : streakN >= 5 ? 'Your longest run of back-to-back days. Momentum looks good on you.' : 'Your longest run of back-to-back days.'),
+    ] : null);
+}});
+
+/* 5. voice */
+const mighty = obj(V.shortest_mighty);
+const mightyOK = pos(mighty.tool_calls);
+slide({id:'voice', mood:M.voice, trans:'drop', when:() => pos(V.avg_prompt_words) || mightyOK, render(c, x){
+  const avg = pos(V.avg_prompt_words) ? V.avg_prompt_words : null, med = pos(V.median_prompt_words) ? V.median_prompt_words : null;
+  const lng = pos(V.longest_prompt_words) ? V.longest_prompt_words : null, ow = num(V.one_word_prompts), qp = num(V.question_pct);
+  const mtext = P ? str(mighty.text) : null;
+  const style = avg == null ? null : avg >= 40 ? 'You brief Claude like a new hire.' : avg >= 18 ? 'Enough to mean it. Short enough to ship.' : avg >= 8 ? 'Tight. No word wasted.' : 'You speak fluent telegram.';
+  const mins = pos(mighty.minutes) ? mighty.minutes : null;
+  x.decor(h('div', {style:'position:absolute;right:1rem;top:4rem;font:italic 400 44rem/1 var(--serif);color:var(--a1);opacity:.16'}, '“'));
+  kids(c,
+    kick('your voice'),
+    avg ? [
+      h('div', {class:'h s', style:'margin-top:1.6rem'}, words('Your average', 1), ' ', h('em', null, words('prompt', 3)), ' ', words('ran', 4)),
+      h('div', {style:'margin-top:.2rem'}, x.fill(h('span', {style:'display:inline-flex;align-items:baseline;gap:.07em;font-size:19rem;white-space:nowrap'},
+        x.count(avg, n => String(Math.round(n)), {cls:'huge grad slam', i:5, style:'font-size:1em'}),
+        h('span', {class:'huge out r', i:8, style:'font-size:.4em'}, plural(Math.round(avg), 'word') + '.')), 19)),
+      h('div', {class:'p l r', i:9, style:'margin-top:.4rem'}, style),
+      h('div', {class:'p r', i:11, style:'margin-top:1rem'},
+        med ? ['Half were under ', b(fmtInt(med) + ' ' + plural(med, 'word')), '. '] : null,
+        lng && lng >= 40 ? ['Your longest ran ', b(fmtInt(lng)), lng >= 400 ? '. That’s not a prompt, that’s a short story.' : lng >= 150 ? '. A proper brief.' : ' words.'] : null),
+    ] : null,
+    h('div', {class:'sp'}),
+    mightyOK ? [
+      h('div', {class:'lab r', i:13, style:'margin-bottom:1.2rem'}, 'Small prompt, big energy'),
+      h('div', {class:'r', i:14}, h('div', {class:'quote'},
+        mtext ? h('div', {class:'q clamp3'}, h('span', {class:'pr'}, '> '), mtext.length > 90 ? mtext.slice(0, 88) + '…' : mtext, h('span', {class:'cur'})) :
+          h('div', {class:'q'}, h('span', {class:'pr'}, '> '), 'one tiny prompt', h('span', {class:'cur'})),
+        h('div', {class:'p', style:'margin-top:1.2rem'}, 'You typed ', mtext ? 'that' : 'a few words', '. Claude ran ', b(fmtInt(mighty.tool_calls) + ' ' + plural(mighty.tool_calls, 'tool')),
+          mins ? [' for ', b(durWords(mins)), '.'] : '.'))),
+    ] : null,
+    h('div', {class:'sp'}),
+    h('div', {class:'chips r', i:17},
+      pos(ow) ? h('span', {class:'chip'}, b(fmtInt(ow)), 'one-word ' + plural(ow, 'prompt')) : null,
+      pos(qp) ? h('span', {class:'chip'}, b(pct(qp)), 'were questions') : null));
+}});
+
+/* 6. manners */
+slide({id:'manners', mood:M.manners, trans:'iris', when:() => [V.please, V.thanks, V.sorry].filter(v => num(v) != null).length >= 2 && !!prompts, render(c, x){
+  const pl = num(V.please) || 0, th = num(V.thanks) || 0, so = num(V.sorry), sh = num(V.shouts), it = num(V.interrupts);
+  const rate = num(V.please_pct) != null ? V.please_pct : (pl / prompts * 100);
+  const polite = (pl + th) / prompts;
+  const line = pl + th === 0 ? 'Not one please. Not one thanks. Claude showed up anyway.' :
+    rate >= 25 ? ['You said please in ', b(pct(rate)), ' of your prompts. When the robots take over, you’re on the nice list.'] :
+    polite >= .04 ? 'Polite enough. The robots will remember that.' : 'Straight to business. Claude respects the efficiency.';
+  const sorry = so == null ? null : so === 0 ? 'Zero apologies. No regrets.' : so <= 5 ? 'And we forgive you. All ' + fmtInt(so) + ' ' + plural(so, 'time') + '.' : 'You have nothing to apologize for. Mostly.';
+  const row = (wd, n, i) => h('div', {class:'mrow r', i}, h('span', {class:'wd'}, wd), x.count(n, fmtInt, {cls:'ct', delay: 600 + i * 150}));
+  x.decor(spark('right:9%;top:15%;--sz:3.4rem;--col:var(--a2)'), spark('left:5%;bottom:12%;--sz:2.2rem;--col:var(--a3);--t:4s'));
+  kids(c,
+    kick('your manners'),
+    h('div', {class:'h', style:'margin-top:1.6rem'}, words('You were raised', 1), ' ', h('em', null, words(polite >= .04 ? 'right.' : 'busy.', 4))),
+    h('div', {class:'sp'}),
+    h('div', {style:'position:relative'},
+      num(V.please) != null ? row('“please”', pl, 5) : null,
+      num(V.thanks) != null ? row('“thanks”', th, 6) : null,
+      so != null ? row('“sorry”', so, 7) : null),
+    h('div', {class:'p l r', i:10, style:'margin-top:2rem'}, line),
+    sorry && so > 0 ? h('div', {class:'p r', i:12, style:'margin-top:1rem'}, sorry) : null,
+    h('div', {class:'sp'}),
+    band(['please', 'thanks', 'sorry', 'pretty please'], '--rot:2.5deg;--d:1.6s;--bb:var(--a2)', 'flow'),
+    h('div', {class:'sp'}),
+    h('div', {class:'chips r', i:14},
+      pos(sh) ? h('span', {class:'chip'}, b(fmtInt(sh)), plural(sh, 'prompt') + ' IN ALL CAPS') : null,
+      pos(it) ? h('span', {class:'chip'}, b(fmtInt(it)), plural(it, 'time') + ' you hit Esc mid-thought') : null));
+}});
+
+/* 7. catchphrases */
+const openers = pairs(V.top_openers), sigWords = P ? pairs(V.signature_words) : [];
+const ultra = pos(V.ultrathink) ? V.ultrathink : null;
+slide({id:'catch', mood:M.catch, trans:'up', when:() => !!ultra || openers.length >= 2 || sigWords.length >= 4, render(c, x){
+  const small = [['think hard', V.think_hard], ['go', V.go_count], ['yes', V.yes_count], ['commit', V.commit_count]].filter(p => pos(p[1]) && p[1] >= 2).sort((a, z) => z[1] - a[1]).slice(0, 3);
+  const mx = openers.length ? openers[0][1] : 1;
+  const sw = sigWords.slice(0, 12).map(p => p[0].slice(0, 18));
+  const reps = [0, 1].map(() => h('div', {class:'rep fade', i:4, 'data-t':'ultrathink', 'aria-hidden':'true', 'data-decor':''}));
+  kids(c,
+    kick('your catchphrases'),
+    ultra ? [
+      h('div', {class:'ser', style:'margin-top:1.4rem;font-size:4.4rem'}, chars('Your magic word', 1)),
+      h('div', {style:'position:relative;margin-top:.4rem'},
+        reps[0],
+        h('div', {style:'line-height:0'}, x.fill(h('span', {class:'ultra grad slam', i:6}, 'ultrathink'), 14, fs => reps.forEach(e => e.style.fontSize = fs.toFixed(3) + 'rem'))),
+        reps[1],
+        h('span', {class:'badge', 'data-decor':'', style:'position:absolute;right:-1.2rem;top:-4.6rem'}, '×' + fmtInt(ultra))),
+      h('div', {class:'p r', i:9, style:'margin-top:1rem'}, 'You asked Claude to think harder ', b(fmtInt(ultra) + ' ' + plural(ultra, 'time')), ultra >= 20 ? '. It did. Every time.' : '. It was happy to.'),
+    ] : h('div', {class:'h', style:'margin-top:1.6rem'}, words('You have a', 1), ' ', h('em', null, words('way with words.', 4))),
+    h('div', {class:'sp'}),
+    openers.length ? [
+      h('div', {class:'lab r', i:10, style:'margin-bottom:1rem'}, 'How you start a sentence'),
+      h('div', {class:'open r', i:11}, openers.slice(0, 5).map((p, k) =>
+        h('span', {style:'--fs:' + (1.5 + 2.3 * Math.sqrt(p[1] / mx)).toFixed(2) + 'rem;--o:' + (1 - k * .08).toFixed(2) + (k === 0 ? ';color:var(--a1)' : '')}, p[0].slice(0, 14) + '…', h('sup', null, '×' + compact(p[1]))))),
+    ] : null,
+    small.length ? h('div', {class:'chips r', i:13, style:'margin-top:1.6rem'}, small.map(p => h('span', {class:'chip'}, '“' + p[0] + '”', b('×' + compact(p[1]))))) : null,
+    h('div', {class:'sp'}),
+    sw.length >= 4 ? [
+      h('div', {class:'lab r', i:15, style:'margin-bottom:1.6rem'}, 'Words you can’t quit'),
+      band(sw.filter((_, k) => k % 2 === 0), '--rot:-2.5deg;--d:1.8s;--t:24s', 'flow'),
+      band(sw.filter((_, k) => k % 2 === 1), '--rot:2deg;--d:2s;--t:30s;--bb:var(--fg);--bf:var(--bg);margin-top:.6rem', 'flow rev'),
+    ] : null);
+}});
+
+/* 8. tools */
+slide({id:'tools', mood:M.tools, trans:'wipe', when:() => toolTop.length >= 1, render(c, x){
+  const top = toolTop.slice(0, 5), mx = top[0][1];
+  const calls = pos(T.tool_calls) ? T.tool_calls : null;
+  const lines = {Bash:'Bash first, questions later.', Read:'You read before you write. Wise.', Edit:'Hands on. You came here to change things.', Write:'A blank file never scared you.',
+    Grep:'Always searching for something.', Glob:'Always searching for something.', Agent:'Why do it yourself? Delegate.', Task:'Why do it yourself? Delegate.', WebSearch:'Curious. The whole internet is your context.', WebFetch:'Curious. The whole internet is your context.'};
+  const line = lines[top[0][0]] || (top[0][0].slice(0, 22) + ' is your weapon of choice.');
+  const skills = pairs(TL.skills), mcp = pairs(TL.mcp), slash = pairs(TL.slash);
+  const skillN = skills.length ? sum(skills.map(p => p[1])) : num(TL.skills_total), mcpN = mcp.length ? sum(mcp.map(p => p[1])) : num(TL.mcp_total);
+  const tile = (v, label) => h('div', {class:'tile'}, h('b', null, v), h('span', null, label));
+  const tiles = [
+    pos(TL.subagents) ? tile(compact(TL.subagents), plural(TL.subagents, 'subagent') + ' spawned') : null,
+    pos(TL.edits) ? tile(compact(TL.edits), plural(TL.edits, 'file edit')) : null,
+    pos(mcpN) ? tile(compact(mcpN), P && mcp.length ? 'MCP calls, mostly ' + mcp[0][0] : 'MCP calls') : null,
+    pos(skillN) ? tile(compact(skillN), P && skills.length ? 'skill runs, led by ' + skills[0][0] : 'skill runs') : null,
+    pos(TL.web) ? tile(compact(TL.web), 'trips to the web') : null,
+    P && slash.length ? tile(slash[0][0].slice(0, 12), 'top command, ×' + compact(slash[0][1])) : null,
+  ].filter(Boolean).slice(0, 4);
+  x.decor(echo(top[0][0].slice(0, 10), '--fs:30rem;left:-2rem;bottom:-4rem;--rot:-90deg;transform-origin:0 100%;left:28rem;--o:.06'));
+  kids(c,
+    kick('your tool fingerprint'),
+    calls ? [h('div', {style:'margin-top:.8rem'}, x.fill(x.count(calls, compactBig, {i:1, cls:'huge grad slam'}), 14)),
+      h('div', {class:'h', style:'margin-top:1.2rem'}, words('tool ' + plural(calls, 'call') + '.', 4))] :
+      h('div', {class:'h', style:'margin-top:1.6rem'}, words('Your go-to tools.', 1)),
+    h('div', {class:'p l r', i:5, style:'margin-top:.8rem'}, h('em', null, line)),
+    since(6),
+    h('div', {class:'sp'}),
+    h('div', null, top.map((p, k) => h('div', {class:'trow r', i: 6 + k},
+      h('div', {class:'tl'}, h('span', null, p[0]), h('span', null, fmtInt(p[1]))),
+      h('div', {class:'tk'}, h('i', {i:k + 2, style:'--w:' + Math.max(.02, p[1] / mx).toFixed(3)}))))),
+    h('div', {class:'sp'}),
+    tiles.length ? h('div', {class:'grid2 r', i:13}, tiles.length % 2 ? tiles.slice(0, Math.max(1, tiles.length - (tiles.length > 1 ? 1 : 0))) : tiles) : null);
+}});
+
+/* 9. the robot army */
+slide({id:'robots', mood:M.robots, trans:'iris', when:() => !!robotSessions, render(c, x){
+  const sp = pos(RB.share_pct) ? Math.min(100, RB.share_pct) : null, asleep = pos(RB.while_asleep) ? RB.while_asleep : null;
+  const brd = obj(RB.busiest_robot_day), brdDate = dateShort(brd.date);
+  const N = 50, bots = sp != null ? Math.max(1, Math.min(N, Math.round(sp / 100 * N))) : N;
+  const army = h('div', {class:'army', role:'img', 'aria-label': sp != null ? Math.round(sp) + ' percent of sessions ran without you' : 'Robots'});
+  // robots fill from the front rank; you stand at the back
+  for (let k = 0; k < N; k++) army.appendChild(k < bots ? use('g-bot', 'bot', k) : use('g-me', 'me', k));
+  kids(c,
+    kick('the robot army'),
+    h('div', {style:'margin-top:.8rem;position:relative'}, x.fill(x.count(robotSessions, compactBig, {cls:'huge grad slam', i:1}), 19),
+      sp != null ? stk('burst', 'right:-1.4rem;top:1rem;--rot:12deg;--sz:11rem;--d:1.4s', h('span', null, h('b', null, pct(sp)), 'robot-run')) : null),
+    h('div', {class:'h s', style:'margin-top:-.2rem'}, words(plural(robotSessions, 'session') + ' ran', 3), ' ', h('em', null, words('without you.', 5))),
+    h('div', {class:'p r', i:8, style:'margin-top:1rem'}, 'Scheduled jobs, cron runs, background agents. You set them loose and walked away.'),
+    h('div', {class:'sp'}),
+    h('div', {class:'fade', i:6}, army),
+    sp != null ? h('div', {class:'legend r', i:14, style:'margin-top:1.3rem'},
+      h('span', null, use('g-bot', 'bot'), 'robots ' + pct(sp)), sp < 100 ? h('span', null, use('g-me', 'me'), 'you ' + pct(100 - sp)) : null) : null,
+    h('div', {class:'sp'}),
+    asleep ? h('div', {class:'p l r', i:16}, b(fmtInt(asleep)), ' of them clocked in ', em('while you slept.')) : null,
+    brdDate && pos(brd.sessions) ? h('div', {class:'p r', i:18, style:'margin-top:.8rem'}, 'Peak shift: ', b(brdDate), ', when ', b(fmtInt(brd.sessions)), ' ' + plural(brd.sessions, 'robot') + ' reported for duty.') : null,
+    since(20));
+}});
+
+/* 10. the marathon */
+slide({id:'marathon', mood:M.marathon, trans:'up', when:() => pos(MA.minutes), render(c, x){
+  const min = MA.minutes, title = P ? str(MA.title) : null, date = dateShort(MA.date), tc = pos(MA.tool_calls) ? MA.tool_calls : null;
+  const span = pos(MA.span_days) && MA.span_days > 1 ? Math.round(MA.span_days) : null, turns = pos(MA.turns) ? MA.turns : null;
+  const cmp = longerThan(min);
+  const track = s('svg', {class:'track', viewBox:'0 0 370 90', 'aria-hidden':'true', 'data-decor':''},
+    s('path', {d:'M6 62 C 50 2, 92 108, 140 52 S 232 4, 276 58 S 330 84, 352 30', fill:'none', stroke:'currentColor', 'stroke-opacity':.22, 'stroke-width':5, 'stroke-linecap':'round', 'stroke-dasharray':'1 11'}),
+    s('path', {class:'run', pathLength:1, d:'M6 62 C 50 2, 92 108, 140 52 S 232 4, 276 58 S 330 84, 352 30', fill:'none', stroke:'var(--a1)', 'stroke-width':5, 'stroke-linecap':'round'}),
+    s('circle', {cx:6, cy:62, r:6, fill:'var(--fg)'}),
+    s('text', {x:0, y:88, fill:'currentColor', 'fill-opacity':.6, style:'font:700 9px var(--mono);letter-spacing:.14em'}, 'START'),
+    s('g', {class:'flag'}, s('path', {d:'M352 30V2', stroke:'var(--fg)', 'stroke-width':3, 'stroke-linecap':'round'}), s('path', {d:'M352 3h17l-5 6 5 6h-17z', fill:'var(--fg)'})));
+  x.decor(echo(durText(min).split(' ')[0], '--fs:46rem;right:-7rem;bottom:-8rem;--rot:-10deg;--o:.13'));
+  kids(c,
+    kick('the marathon'),
+    h('div', {class:'h s', style:'margin-top:1.6rem'}, words('Your', 1), ' ', h('em', null, words('longest', 2)), ' ', words('session', 3)),
+    h('div', {style:'margin-top:.2rem'}, x.fill(h('span', {class:'huge slam', i:4}, durText(min)), 20)),
+    h('div', {class:'lab r', i:6, style:'margin-top:.4rem'},
+      [date ? 'Started ' + date : null, span ? 'spread over ' + span + ' days' : null].filter(Boolean).join(' · ')),
+    h('div', {class:'sp'}),
+    h('div', {class:'fade', i:5}, track),
+    h('div', {class:'sp'}),
+    title ? h('div', {class:'r', i:9}, h('div', {class:'card', style:'background:var(--fg);color:var(--bg);box-shadow:.7rem .7rem 0 var(--a2);transform:rotate(-1.5deg)'},
+      h('div', {class:'lab'}, 'The session'),
+      h('div', {class:'ser clamp2', style:'margin-top:.6rem;font-size:3.2rem;line-height:1.08;color:var(--a1)'}, '“' + title + '”'))) : null,
+    cmp ? h('div', {class:'p l r', i:11, style:'margin-top:2rem'}, 'That’s longer than ', b(cmp), '.') : null,
+    tc ? h('div', {class:'p r', i:13, style:'margin-top:.8rem'}, b(fmtInt(tc) + ' tool ' + plural(tc, 'call')), turns ? [' across ', b(fmtInt(turns) + ' ' + plural(turns, 'turn'))] : null, '. Zero complaints from Claude.') : null,
+    since(15));
+}});
+
+/* work: quests, rabbit holes, threads. Names, blurbs and prompt text are personal, so share mode drops them. */
+const WK = obj(S.work);
+const questOf = v => { const q = obj(v), e = P ? str(q.emoji) : null; return pos(q.prompts) ? {name: P ? str(q.name) : null, emoji: e && e.length <= 14 ? e : null, blurb: P ? str(q.blurb) : null,
+  prompts: q.prompts, days: pos(q.days) ? Math.round(q.days) : null, share: pos(q.pct) ? q.pct : null, start: dateShort(q.start), end: dateShort(q.end), key: [q.prompts, q.start, q.end, q.sessions].join('|')} : null; };
+const questAll = (Array.isArray(WK.quests) ? WK.quests : []).map(questOf).filter(Boolean).sort((p, q) => q.prompts - p.prompts);
+const mainQuest = questOf(WK.main_quest) || questAll[0] || null;
+const otherQuests = mainQuest ? (k => questAll.filter((q, j) => j !== k))(questAll.findIndex(q => q.key === mainQuest.key)) : [];
+const holes = (Array.isArray(WK.rabbit_holes) ? WK.rabbit_holes : []).map(obj).filter(o => pos(o.prompts)).map(o => ({name: P ? str(o.name) : null, quote: P ? str(o.started_with) : null, prompts: o.prompts,
+  days: pos(o.days) ? Math.round(o.days) : null, start: dateShort(o.start), tools: pos(o.tool_calls) ? o.tool_calls : null, agents: pos(o.subagents) ? o.subagents : null})).sort((p, q) => q.prompts - p.prompts).slice(0, 5);
+const quoteText = (tx, n) => { tx = tx.replace(/\s+/g, ' ').replace(/[\s…]+$/, ''); return '“' + (tx.length > n ? tx.slice(0, n - 1).replace(/\s+\S*$/, '') : tx) + '…”'; };
+
+/* 11. the main quest */
+slide({id:'quest', mood:M.quest, trans:'wipe', dur:9000, when:() => !!mainQuest, render(c, x){
+  const q = mainQuest, rest = otherQuests.slice(0, 5), nm = q.name ? q.name.slice(0, 80) : null, long = !!nm && nm.length > 24;
+  let lines = ['Quest #1'];
+  if (nm){
+    const ws = nm.split(/\s+/); lines = [nm];
+    if (ws.length > 1 && nm.length > 9){
+      let best = 1e9;
+      for (let k = 1; k < ws.length; k++){ const l1 = ws.slice(0, k).join(' '), l2 = ws.slice(k).join(' '), sc = Math.max(l1.length, l2.length); if (sc < best){ best = sc; lines = [l1, l2]; } }
+    }
+  }
+  const range = q.start && q.end && q.start !== q.end ? q.start + ' to ' + q.end : q.start;
+  const flavor = q.share == null ? null : q.share >= 50 ? 'The rest was a side plot.' : q.share >= 25 ? 'Everything else was a side plot.' : q.share >= 12 ? 'First among many.' : 'You spread your bets.';
+  x.decor(echo('XP', '--fs:42rem;right:-6rem;bottom:-6rem;--rot:-10deg;--o:.09'), spark('right:8%;top:47%;--sz:2.2rem;--col:var(--a2);--t:3.6s'));
+  kids(c,
+    kick('the main quest'),
+    h('div', {class:'h s', style:'margin-top:1.6rem'}, words('Your', 1), ' ', h('em', null, words('main', 2)), ' ', words('quest', 3)),
+    h('div', {style:'position:relative;margin-top:.5rem'},
+      long ? h('div', {class:'arch clamp3', style:'font-size:3rem;margin:1.2rem 0 .4rem'}, words(nm, 4).map(w => { if (w.classList) w.firstChild.classList.add('grad'); return w; })) :
+        h('div', null, x.fill(h('span', {class:'huge grad slam', i:4, style:'line-height:.94'}, lines[0]), lines.length > 1 ? 12.5 : 13.5)),
+      lines[1] && !long ? h('div', {style:'margin-top:-.2rem'}, x.fill(h('span', {class:'huge out r', i:7, style:'line-height:.94'}, lines[1]), 11)) : null,
+      q.emoji ? h('div', {class:'stk round qmedal', style:'right:-.8rem;top:' + (long ? -8.8 : -6.4) + 'rem;--rot:12deg;--sz:' + (long ? 7 : 8.4) + 'rem;--d:1.5s'}, h('span', null, q.emoji)) :
+        q.share ? h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.4rem;top:-8.6rem;--rot:12deg;--sz:10rem;--d:1.5s;font-size:.95rem'}, h('span', null, h('b', null, pct(q.share)), 'of your prompts')) : null),
+    q.blurb ? h('div', {class:'ser r clamp2', i:9, style:'margin-top:1.2rem;font-size:2.7rem;line-height:1.06;padding-bottom:.1em;color:var(--a1)'}, q.blurb) : null,
+    h('div', {class:'p l r', i:11, style:'margin-top:1.3rem'}, b(fmtInt(q.prompts) + ' ' + plural(q.prompts, 'prompt')), q.days ? [' across ', b(fmtInt(q.days) + ' ' + plural(q.days, 'day')), '.'] : '.'),
+    q.share ? h('div', {class:'r', i:13, style:'margin-top:1.4rem'},
+      h('div', {class:'xp', style:'--w:' + Math.min(1, q.share / 100).toFixed(3)}, h('i')),
+      h('div', {class:'xpl'}, h('span', null, h('b', null, pct(q.share)), ' of everything you typed'), range ? h('span', null, range) : null),
+      flavor && !rest.length ? h('div', {class:'p', style:'margin-top:1.2rem'}, flavor) : null) :
+      (range ? h('div', {class:'lab r', i:13, style:'margin-top:1.2rem'}, range) : null),
+    h('div', {class:'sp'}),
+    rest.length ? [
+      h('div', {class:'lab r', i:15, style:'margin-bottom:.5rem'}, 'Also in the quest log'),
+      h('div', null, rest.map((o, k) => h('div', {class:'qrow r', i: 16 + k},
+        o.emoji ? h('span', {class:'ic'}, o.emoji) : h('span', {class:'ic no'}, '#' + (k + 2)),
+        h('span', {class:'nm'}, o.name ? o.name.slice(0, 40) : 'Quest #' + (k + 2)),
+        h('b', null, fmtInt(o.prompts)),
+        h('span', {class:'bar', style:'--w:' + Math.max(.03, Math.min(1, o.prompts / q.prompts)).toFixed(3) + ';--i:' + k}, h('i'))))),
+    ] : null,
+    h('div', {class:'sp'}));
+}});
+
+/* 12. rabbit holes */
+slide({id:'holes', mood:M.holes, trans:'drop', dur:11000, when:() => holes.length >= 1, render(c, x){
+  const deep = holes[0], up = holes.slice(1).reverse(), n = holes.length, tight = n >= 5;
+  const total = sum(holes.map(o => o.prompts));
+  const bunny = s('svg', {viewBox:'0 0 48 48', 'aria-hidden':'true'},
+    s('ellipse', {cx:17, cy:13, rx:5, ry:12, transform:'rotate(-10 17 13)', fill:'var(--fg)'}), s('ellipse', {cx:31, cy:13, rx:5, ry:12, transform:'rotate(12 31 13)', fill:'var(--fg)'}),
+    s('ellipse', {cx:17, cy:14, rx:2.1, ry:8, transform:'rotate(-10 17 14)', fill:'var(--a2)'}), s('ellipse', {cx:31, cy:14, rx:2.1, ry:8, transform:'rotate(12 31 14)', fill:'var(--a2)'}),
+    s('circle', {cx:24, cy:32, r:14, fill:'var(--fg)'}), s('circle', {cx:19, cy:30, r:2.1, fill:'var(--bg)'}), s('circle', {cx:29, cy:30, r:2.1, fill:'var(--bg)'}),
+    s('ellipse', {cx:24, cy:35.5, rx:2, ry:1.4, fill:'var(--a2)'}));
+  const specks = [[18,6,3.1,0],[70,22,2.3,.7],[40,38,3.6,1.5],[82,55,2.7,.3],[24,70,3.3,1.1],[58,84,2.5,1.9]];
+  const shaft = h('div', {class:'shaft', 'data-decor':'', 'aria-hidden':'true'},
+    h('div', {class:'tube'}, specks.map(q => h('i', {style:'left:' + q[0] + '%;top:' + q[1] + '%;--t:' + q[2] + 's;--d:-' + q[3] + 's'})), h('div', {class:'glow'}), h('div', {class:'bun'}, h('div', null, bunny))),
+    h('div', {class:'mouth'}));
+  const row = (o, k) => {
+    const rank = n - 1 - k, fs = (2.5 + 1.9 * Math.min(1, o.prompts / deep.prompts)).toFixed(2);
+    return h('div', {class:'hrow r', i: 4 + k * 3},
+      h('div', {class:'hd'}, h('b', {style:'font-size:' + fs + 'rem'}, fmtInt(o.prompts)), h('span', null, plural(o.prompts, 'prompt') + ' deep'), o.days ? h('u', null, o.days + ' ' + plural(o.days, 'day')) : null),
+      o.name ? h('div', {class:'hn clamp2'}, o.name) : o.quote ? h('div', {class:'hq clip1'}, quoteText(o.quote, 60)) : h('div', {class:'hn'}, 'Rabbit hole #' + (rank + 1)));
+  };
+  const extra = [deep.days ? deep.days + ' ' + plural(deep.days, 'day') : null, deep.start ? 'from ' + deep.start : null, deep.tools ? fmtInt(deep.tools) + ' tool calls' : null].filter(Boolean).join(' · ');
+  const di = 4 + up.length * 3;
+  x.decor(spark('right:9%;top:13%;--sz:2.6rem;--col:var(--a3);--t:3.6s'));
+  kids(c,
+    kick('rabbit holes'),
+    h('div', {class:'h', style:'margin-top:1.6rem'}, words(n > 1 ? 'You fell down' : 'You fell down a', 1), ' ', h('em', null, words(n > 1 ? n + ' rabbit holes.' : 'rabbit hole.', 5))),
+    h('div', {class:'sp'}),
+    h('div', {class:'holes' + (tight ? ' tight' : '')}, shaft, up.map(row),
+      h('div', {class:'hrow deep'},
+        h('div', {class:'lab r', i: di}, n > 1 ? 'The deepest one' : 'How deep'),
+        h('div', {class:'dn'}, h('span', {class:'huge grad slam', i: di + 1}, fmtInt(deep.prompts)), h('span', {class:'huge out r', i: di + 3}, plural(deep.prompts, 'prompt'), h('br'), 'deep.')),
+        deep.name ? h('div', {class:'hn clamp2 r', i: di + 4}, deep.name) : !deep.quote ? h('div', {class:'hn r', i: di + 4}, 'Rabbit hole #1') : null,
+        extra ? h('div', {class:'sm r', i: di + 5, style:'margin-top:.5rem'}, extra) : null,
+        deep.quote ? h('div', {class:'r', i: di + 7, style:'margin-top:1.1rem'}, h('div', {class:'lab', style:'color:var(--a1)'}, 'It started with'), h('div', {class:'hq clamp3', style:'margin-top:.4rem'}, quoteText(deep.quote, 96))) : null)),
+    h('div', {class:'sp'}),
+    n > 1 ? h('div', {class:'p r', i: di + 9}, b(fmtInt(total) + ' prompts'), ' down ', b(n + ' holes'), '. No regrets.') : h('div', {class:'p r', i: di + 9}, 'One question led to another. It always does.'));
+}});
+
+/* 13. work style */
+const sideQ = pos(WK.side_quests) ? Math.round(WK.side_quests) : null, perDay = pos(WK.threads_per_day) ? WK.threads_per_day : null;
+const maxDay = obj(WK.max_threads_day), maxThreads = pos(maxDay.threads) ? Math.round(maxDay.threads) : null;
+const longT = obj(WK.longest_thread), longDays = pos(longT.days) && longT.days >= 2 ? Math.round(longT.days) : null;
+slide({id:'style', mood:M.style, trans:'iris', dur:9000, when:() => [sideQ, perDay, maxThreads, longDays].filter(v => v != null).length >= 2, render(c, x){
+  const threads = pos(WK.threads) ? Math.round(WK.threads) : null, md = dateShort(maxDay.date);
+  const lq = P ? str(longT.started_with) : null, ln = P ? str(longT.name) : null;
+  const juggler = maxThreads != null && maxThreads >= 8;
+  const balls = () => h('span', {class:'jug', 'aria-hidden':'true', 'data-decor':''}, h('i'), h('i'), h('i'));
+  const row = (v, title, line, i, more) => h('div', {class:'wrow r', i}, x.count(v, fmtInt, {cls:'n', delay: 700 + i * 110}), h('div', null, h('div', {class:'t'}, title), h('div', {class:'d'}, line), more || null));
+  let i = 9;
+  const rows = [
+    sideQ != null ? row(sideQ, 'side ' + plural(sideQ, 'quest'), 'One prompt, in and out. The classic drive-by.', i += 2) : null,
+    maxThreads != null ? row(maxThreads, ['threads', md ? ' on ' + md : ' in one day', juggler ? balls() : null], juggler ? 'Your record. Certified juggler.' : 'Your busiest day. Calm by most standards.', i += 2) : null,
+    longDays != null ? row(longDays, 'days on one thread', 'Your longest. It simply refused to end.', i += 2,
+      ln ? h('div', {class:'hq clip1'}, '“' + ln.slice(0, 60) + '”') : lq ? h('div', {class:'hq clamp2'}, 'It opened with ' + quoteText(lq, 58)) : null) : null,
+  ];
+  const mood = perDay == null ? null : perDay >= 5 ? 'One thing at a time was never the plan.' : perDay >= 2.5 ? 'A healthy amount of chaos.' : 'One thing at a time. A rare skill.';
+  x.decor(echo(perDay != null ? one(perDay) : '∞', '--fs:44rem;left:-5rem;bottom:-9rem;--rot:9deg;--o:.1'), spark('right:8%;bottom:7%;--sz:2.4rem;--col:var(--a2);--t:4s'));
+  kids(c,
+    kick('your work style'),
+    perDay != null ? [
+      h('div', {class:'h s', style:'margin-top:1.6rem'}, words('On an', 1), ' ', h('em', null, words('average', 3)), ' ', words('day', 4)),
+      h('div', {style:'position:relative;margin-top:.2rem'}, x.fill(h('span', {style:'display:inline-flex;align-items:baseline;gap:.08em;font-size:17rem;white-space:nowrap'},
+        x.count(perDay, one, {cls:'huge grad slam', i:6, style:'font-size:1em'}),
+        h('span', {class:'huge out r', i:8, style:'font-size:.42em'}, plural(perDay, 'thread'))), 17),
+        juggler ? h('div', {class:'stk pill', 'data-decor':'', style:'right:-.4rem;top:2.2rem;--rot:6deg;--d:2.2s;font-size:1.05rem'}, 'certified juggler') : null),
+      h('div', {class:'p l r', i:9, style:'margin-top:.3rem'}, 'on the go. ', mood),
+    ] : h('div', {class:'h', style:'margin-top:1.6rem'}, words('How you', 1), ' ', h('em', null, words('work.', 3))),
+    h('div', {class:'sp'}),
+    h('div', {class:'wlist'}, rows),
+    h('div', {class:'sp'}),
+    threads ? h('div', {class:'chips r', i: i + 3}, h('span', {class:'chip'}, b(fmtInt(threads)), plural(threads, 'thread') + ' in all'),
+      sideQ && threads > sideQ ? h('span', {class:'chip'}, b(pct(sideQ / threads * 100)), 'were one and done') : null) : null);
+}});
+
+/* 14. tokens as novels */
+slide({id:'tokens', mood:M.tokens, trans:'zoom', when:() => pos(T.tokens_total) && !!novels, render(c, x){
+  const cols = ['var(--a2)', 'var(--a1)', '#7A2BFF', '#F6F2FF', 'var(--a3)', '#FF4D6D', 'var(--a1)', 'var(--a2)'];
+  const spec = [[214,30,0],[188,24,9],[226,36,-7],[170,22,12],[204,28,-3],[180,24,7],[150,20,-9],[192,30,3]];
+  const count = novels >= 8 ? 8 : Math.max(1, Math.ceil(novels));
+  const svg = s('svg', {class:'books', viewBox:'0 0 300 250', role:'img', 'aria-label':'A stack of books'});
+  svg.appendChild(s('ellipse', {cx:150, cy:240, rx:130, ry:8, fill:'#000', opacity:.35}));
+  let y = 238;
+  spec.slice(0, count).forEach(([w, bh, off], k) => {
+    y -= bh + 1.5;
+    const bx = (300 - w) / 2 + off, dark = cols[k] !== '#7A2BFF';
+    const g = s('g', {class:'bk', style:'--i:' + k},
+      s('rect', {x:bx, y, width:w, height:bh, rx:3.5, fill:cols[k]}),
+      s('rect', {x:bx + 16, y, width:5, height:bh, fill:'#000', opacity:.22}),
+      s('rect', {x:bx + w - 21, y, width:5, height:bh, fill:'#000', opacity:.22}),
+      s('rect', {x:bx, y:y + bh - 4, width:w, height:4, rx:2, fill:'#000', opacity:.16}));
+    if (k === (count >= 3 ? 2 : 0)) g.appendChild(s('text', {x:bx + w / 2, y:y + bh / 2 + 3.6, 'text-anchor':'middle', fill: dark ? '#0B0614' : '#F6F2FF', style:'font:800 8.5px var(--disp);letter-spacing:.06em'}, novelTitle.toUpperCase().slice(0, 22)));
+    svg.appendChild(g);
+  });
+  const nf = novels >= 100 ? fmtInt(novels) : novels >= 10 ? String(Math.round(novels)) : one(novels);
+  const frac = novels < .2 ? 'a few chapters' : novels < .42 ? 'about a third' : novels < .65 ? 'about half' : 'most';
+  const out = pos(T.output_tokens) ? T.output_tokens : null;
+  // novels come from OUTPUT tokens only (what Claude wrote), not the cache-heavy total
+  const lead = out ? ['Claude wrote ', b(compact(out)), ' of them back to you. In words, that’s '] : ['Claude’s replies alone add up to '];
+  const line = novels >= 1.5 ? [...lead, em(novelTitle), ', ', b(nf + ' times over'), '.'] : novels >= .9 ? [...lead, em(novelTitle), ', ', b('cover to cover'), '.'] :
+    [...lead, b(frac), ' of ', em(novelTitle), '. A solid start.'];
+  x.decor(spark('left:7%;top:47%;--sz:2.6rem'), spark('right:8%;top:74%;--sz:2rem;--col:var(--a2);--t:4s'));
+  kids(c,
+    kick('the library'),
+    h('div', {class:'h s', style:'margin-top:1.6rem'}, words('You and Claude', 1), ' ', h('em', null, words('pushed', 4))),
+    h('div', {style:'position:relative;margin-top:.2rem'}, x.fill(x.count(T.tokens_total, compact, {cls:'huge grad slam', i:4}), 17),
+),
+    h('div', {style:'margin-top:-.8rem'}, h('span', {class:'huge out r', i:8, style:'font-size:7.4rem'}, 'tokens.')),
+    h('div', {class:'sp'}),
+    h('div', {style:'position:relative'}, svg,
+      novels >= 2 ? h('span', {class:'badge', 'data-decor':'', style:'position:absolute;right:.4rem;top:1rem;animation-delay:1.9s'}, '×' + nf) : null),
+    h('div', {class:'sp'}),
+    h('div', {class:'p l r', i:14}, line),
+    str(FUN.novel_ref) ? h('div', {class:'sm fade', i:18, style:'margin-top:1.2rem'}, '1 novel = ' + FUN.novel_ref.trim().slice(0, 44) + ((detailStart && detailStart !== winStart) ? '. Counted since ' + detailStart + '.' : '')) : since(18));
+}});
+
+/* 15. models */
+slide({id:'models', mood:M.models, trans:'wipe', when:() => models.length >= 1, render(c, x){
+  const list = models.slice(0, 5), tot = sum(models.map(p => p[1]));
+  const cols = ['var(--a1)', 'var(--a2)', 'var(--a3)', '#FF8A00', 'color-mix(in srgb,var(--fg) 45%,transparent)'];
+  const topShare = list[0][1] / tot * 100;
+  const cost = P && pos(T.cost_usd) && T.cost_usd >= 1 ? T.cost_usd : null, coffee = P && pos(FUN.coffee) && FUN.coffee >= 2 ? FUN.coffee : null;
+  x.decor(echo(list[0][0].slice(0, 8), '--fs:44rem;left:-3rem;bottom:-7rem;--rot:-8deg;--o:.1'));
+  kids(c,
+    kick('your models'),
+    h('div', {class:'h s', style:'margin-top:1.6rem'}, list.length > 1 ? [words('Your ride', 1), ' ', h('em', null, words('or die', 3))] : [words('Your one', 1), ' ', h('em', null, words('and only', 3))]),
+    h('div', {style:'margin-top:.2rem'}, x.fill(h('span', {class:'huge grad slam', i:5}, list[0][0]), 21)),
+    h('div', {class:'p l r', i:8, style:'margin-top:.4rem'}, list.length > 1 ? [b(pct(topShare)), ' of your tokens went through it. ', topShare >= 75 ? 'Loyal.' : topShare >= 50 ? 'A clear favorite.' : 'But you play the field.'] : 'One model. No notes.'),
+    since(9),
+    h('div', {class:'sp'}),
+    list.length > 1 ? [
+      h('div', {class:'stack', 'aria-hidden':'true'}, list.map((p, k) => h('i', {style:'flex:' + Math.max(p[1] / tot, .012).toFixed(4) + ' 1 0;background:' + cols[k]}))),
+      h('div', {class:'mlist', style:'margin-top:1rem'}, list.map((p, k) => h('div', {class:'r', i: 10 + k}, h('i', {style:'background:' + cols[k]}), h('span', null, p[0]), b(pct(p[1] / tot * 100))))),
+    ] : null,
+    h('div', {class:'sp'}),
+    cost ? h('div', {class:'card r', i:16},
+      h('div', {class:'lab'}, 'Sticker price of all that thinking'),
+      h('div', {style:'margin-top:.6rem'}, x.count(cost, n => '$' + fmtInt(n), {cls:'huge grad', style:'font-size:6rem', delay:1900})),
+      coffee ? h('div', {class:'p', style:'margin-top:.6rem'}, 'Or about ', b(fmtInt(coffee)), ' fancy coffees.') : null) : null);
+}});
+
+/* 16. what you built */
+const exts = pairs(FI.top_ext), projects = P ? pairs(S.projects) : [];
+slide({id:'built', mood:M.built, trans:'drop', when:() => pos(T.lines_added) || exts.length >= 2 || projects.length >= 1, render(c, x){
+  const add = pos(T.lines_added) ? T.lines_added : null, rem = pos(T.lines_removed) ? T.lines_removed : null;
+  const net = add != null ? add - (rem || 0) : null;
+  const extLines = {'.py':'Pythonista, confirmed.', '.md':'You write a lot of Markdown. Docs people are the best people.', '.sql':'SELECT * FROM compliments.', '.ts':'Types keep you honest.', '.tsx':'Types keep you honest.',
+    '.js':'JavaScript, by choice. Brave.', '.rs':'The borrow checker fears you.', '.go':'Simple, fast, no drama.', '.ipynb':'A notebook person. Cells all the way down.', '.html':'You still write HTML by hand. Sort of.'};
+  const el = exts.slice(0, 4), et = sum(el.map(p => p[1]));
+  const ecols = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'color-mix(in srgb,var(--fg) 22%,transparent)'];
+  if (el.length) x.decor(echo(el[0][0].slice(0, 6), '--fs:40rem;right:-4rem;top:9rem;--rot:10deg;--o:.14'));
+  const home = projects.length ? projects[0][0] : null;
+  kids(c,
+    kick('what you shipped'),
+    add ? [
+      h('div', {class:'r', i:1, style:'margin-top:1.8rem'}, h('div', {class:'diff'},
+        h('div', {class:'hd'}, '@@ ' + (year || 'your year') + ', in diff form @@'),
+        h('div', {class:'ad'}, '+', x.count(add, compactBig, {delay:700, cls:'n'}), 'lines added'),
+        rem ? h('div', {class:'rm'}, '−', x.count(rem, compactBig, {delay:1000, cls:'n'}), 'lines removed') : null)),
+      h('div', {class:'p l r', i:5, style:'margin-top:1.6rem'}, net >= 0 ? ['Net ', b('+' + compact(net)), '. ', net > 20000 ? 'The codebase grew up this year.' : 'Every line earned its place.'] : 'You deleted more than you wrote. The best code is no code.'),
+    ] : h('div', {class:'h', style:'margin-top:1.6rem;font-size:4rem'}, words('What you', 1), ' ', h('em', null, words('worked on.', 3))),
+    h('div', {class:'sp'}),
+    el.length >= 2 ? [
+      h('div', {class:'lab r', i:7, style:'margin-bottom:1rem'}, 'Your native tongues'),
+      h('div', {class:'exts', role:'img', 'aria-label':'Top file types'}, el.map((p, k) => h('div', {style:'flex:' + Math.max(p[1] / et, .04).toFixed(3) + ' 1 0;background:' + ecols[k] + ';color:' + (k === 3 ? 'var(--fg)' : '#fff')}, p[1] / et >= .12 ? p[0].slice(0, 7) : null))),
+      h('div', {class:'legend r', i:9, style:'margin-top:1.1rem;flex-wrap:wrap;gap:.8rem 1.6rem;text-transform:none'}, el.map((p, k) => h('span', null, h('i', {style:'width:1.1rem;height:1.1rem;border-radius:50%;background:' + ecols[k]}), p[0].slice(0, 8) + ' ' + pct(p[1] / et * 100)))),
+      h('div', {class:'p l r', i:10, style:'margin-top:1.4rem'}, extLines[el[0][0].toLowerCase()] || [b(el[0][0].slice(0, 10)), ' is your first language.']),
+    ] : null,
+    h('div', {class:'sp'}),
+    home ? h('div', {class:'r', i:12},
+      h('div', {class:'lab'}, 'Home base'),
+      home.length <= 14 ? h('div', {style:'margin-top:.2rem'}, x.fill(h('span', {class:'huge', style:'color:var(--a1)'}, home), 15)) :
+        h('div', {class:'ser clip1', style:'margin-top:.5rem;padding-bottom:.12em;color:var(--a1)'}, home),
+      projects.length > 1 ? h('div', {class:'chips', style:'margin-top:1rem'}, projects.slice(1, 4).map(p => h('span', {class:'chip'}, h('span', {class:'clip1', style:'max-width:13rem'}, p[0])))) :
+        (prompts ? h('div', {class:'p', style:'margin-top:.6rem'}, b(pct(Math.min(100, projects[0][1] / prompts * 100))), ' of your prompts landed here.') : null)) : null,
+    !home && el.length >= 2 ? [band(el.map(p => p[0].slice(0, 8)).concat(el.length % 2 ? ['files'] : []), '--rot:-3deg;--d:1.4s;--bb:var(--fg);--bf:var(--bg)', 'flow'), h('div', {class:'sp'})] : null,
+    since(14));
+}});
+
+/* 17. archetype */
+const archName = str(AR.name);
+slide({id:'archetype', mood:M.arch, trans:'iris', dur:11000, when:() => !!archName, render(c, x){
+  c.classList.add('center');
+  const traits = (Array.isArray(AR.traits) ? AR.traits : []).map(str).filter(Boolean).slice(0, 3);
+  const decoys = ['The Night Owl', 'The Bash Whisperer', 'The Delegator', 'The Polite One', 'The Speedrunner', 'The Architect', 'The Tinkerer', 'The Ultrathinker', '. . .'];
+  const cv = h('canvas', {id:'confetti', 'aria-hidden':'true', 'data-decor':''});
+  c.parentNode.insertBefore(cv, c);
+  x.tick(confetti(cv, [M.arch.a1, M.arch.a2, M.arch.a3, '#F6F2FF', '#D4FF3A', '#7A2BFF'], 2900));
+  const long = archName.length > 24;
+  x.decor(spark('left:8%;top:16%;--sz:3rem;--col:var(--a3)'), spark('right:9%;top:40%;--sz:2.2rem;--t:4s'), spark('left:12%;bottom:9%;--sz:2rem;--col:var(--a2);--t:2.6s'));
+  kids(c,
+    h('div', {style:'align-self:flex-start'}, kick('your archetype')),
+    h('div', {class:'drum', 'data-decor':'', 'aria-hidden':'true'},
+      h('div', {class:'h s'}, 'So, who were you', year ? ' in ' + year : '', '?'),
+      h('div', {class:'reel'}, h('div', null, decoys.map(d => h('p', null, d))))),
+    h('div', {style:'--base:2950ms;display:flex;flex-direction:column;align-items:center;flex:1;width:100%'},
+      h('div', {class:'sp'}),
+      h('div', {class:'medal pop', i:0}, h('div', {class:'rays', 'data-decor':''}), h('div', {class:'star'}), h('div', {class:'disc'}, str(AR.emoji) || star())),
+      h('div', {class:'sp'}),
+      h('div', {class:'ser r', i:2, style:'font-size:3.4rem;margin-bottom:.6rem'}, 'you are'),
+      h('div', {class:'arch', style:'font-size:' + (long ? 3.4 : archName.length > 14 ? 4.6 : 5.4) + 'rem'}, words(archName, 3, 1.5).map(n => { if (n.classList) n.firstChild.classList.add('grad'); return n; })),
+      str(AR.tagline) ? h('div', {class:'ser r clamp3', i:9, style:'margin-top:1.6rem;font-size:2.6rem;line-height:1.14'}, AR.tagline.trim()) : null,
+      h('div', {class:'sp'}),
+      traits.length ? h('div', {class:'traits'}, traits.map((t, k) => h('div', {class:'pop clamp2', i: 12 + k * 1.5}, t))) : null,
+      h('div', {class:'sp'})));
+}});
+
+/* 18. summary card */
+function cardStats(){
+  const out = [];
+  const add = (v, label) => { if (v != null) out.push([v, label]); };
+  add(prompts ? compactBig(prompts) : null, 'prompts typed');
+  add(pos(meta.days_active) ? fmtInt(meta.days_active) : null, 'days active');
+  add(robotSessions ? compact(robotSessions) : null, 'robot sessions');
+  add(pos(T.tool_calls) ? compact(T.tool_calls) : null, 'tool calls');
+  add(pos(T.tokens_total) ? compact(T.tokens_total) : null, 'tokens');
+  add(streakN && streakN > 1 ? streakN + 'd' : null, 'longest streak');
+  add(pos(MA.minutes) ? durText(MA.minutes) : null, 'longest session');
+  add(peakHour != null && hoursOK ? hour12(peakHour) : null, 'peak hour');
+  add(toolTop.length ? toolTop[0][0].slice(0, 9) : null, 'top tool');
+  add(novels && novels >= 2 ? '×' + (novels >= 10 ? compact(Math.round(novels)) : one(novels)) : null, 'novels of tokens');
+  return out.slice(0, 6);
+}
+function wrapLines(ctx, text, maxW, maxLines){
+  const wordsIn = String(text).split(/\s+/).filter(Boolean), lines = [];
+  let cur = '';
+  for (const w of wordsIn){
+    const tryLine = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(tryLine).width <= maxW || !cur) cur = tryLine;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines){ lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,2}$/, '') + '…'; }
+  return lines.map(l => { while (l.length > 3 && ctx.measureText(l).width > maxW) l = l.slice(0, -2) + '…'; return l; });
+}
+function drawCard(cv){
+  const W = 1080, H = 1920, g = cv.getContext('2d');
+  cv.width = W; cv.height = H;
+  const NUM = '"Anton","Impact",sans-serif', DISP = '"Unbounded","Arial Black",sans-serif', SERIF = '"Instrument Serif",Georgia,serif',
+        MONO = '"JetBrains Mono",ui-monospace,monospace', SANS = '"Space Grotesk",system-ui,sans-serif';
+  const CY = '#7DF9FF', VI = '#C9A4FF', PK = '#FF8ADB', GO = '#FFD86B', LIME = '#D4FF3A', DARK = '#0B0614';
+  const ls = v => { try { g.letterSpacing = v + 'px'; } catch (e) {} };
+  const holo = (x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, CY); q.addColorStop(.38, VI); q.addColorStop(.72, PK); q.addColorStop(1, GO); return q; };
+  // mesh gradient
+  g.fillStyle = '#06041A'; g.fillRect(0, 0, W, H);
+  const blob = (cx, cy, r, col, a) => { const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, col); rg.addColorStop(.45, col + '99'); rg.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = rg; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.globalAlpha = 1; };
+  blob(120, 260, 860, '#5B21FF', .95); blob(1040, 640, 700, '#FF2E93', .7); blob(60, 1260, 780, '#0077E0', .6);
+  blob(1000, 1480, 720, '#8A2BFF', .8); blob(520, 1960, 620, '#FF2E93', .5); blob(900, 60, 460, '#00B8E0', .4);
+  // grain
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 9000; k++){ g.fillStyle = k % 2 ? '#fff' : '#000'; g.globalAlpha = rnd() * .09; g.fillRect(rnd() * W, rnd() * H, 2, 2); } g.globalAlpha = 1;
+  const rr = (x0, y0, w, hh, r) => { r = Math.max(0, Math.min(r, w / 2, hh / 2)); g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + hh, r); g.arcTo(x0 + w, y0 + hh, x0, y0 + hh, r); g.arcTo(x0, y0 + hh, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); };
+  const burst = (cx, cy, r, n) => { g.beginPath(); for (let k = 0; k < n * 2; k++){ const a = k * Math.PI / n, q = k % 2 ? r * .82 : r; g.lineTo(cx + q * Math.sin(a), cy - q * Math.cos(a)); } g.closePath(); };
+  const X = 96; let y = 150;
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  // outlined echo down the right edge
+  g.save(); g.translate(W + 20, 1180); g.rotate(-Math.PI / 2); g.font = '400 330px ' + NUM; g.lineWidth = 3; g.strokeStyle = 'rgba(246,242,255,.1)'; g.strokeText('WRAPPED', 0, 0); g.restore();
+  // header
+  g.fillStyle = '#F6F2FF'; g.beginPath(); g.arc(X + 31, y - 15, 31, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#06041A'; g.font = '800 26px ' + MONO; g.textAlign = 'center'; g.fillText('>_', X + 31, y - 6);
+  g.textAlign = 'left'; g.fillStyle = '#F6F2FF'; g.font = '700 27px ' + MONO; ls(4);
+  g.fillText('CLAUDE CODE WRAPPED', X + 84, y - 5); ls(0);
+  // name + year
+  g.fillStyle = '#F6F2FF'; g.font = 'italic 400 118px ' + SERIF;
+  g.fillText(name ? wrapLines(g, name + '’s', W - 2 * X - 240, 1)[0] : (year ? 'My' : 'My year'), X, 312);
+  y = 330;
+  if (year){
+    g.font = '400 100px ' + NUM; const fs = Math.min(520, 100 * (W - 2 * X) / g.measureText(year).width);
+    g.font = '400 ' + fs + 'px ' + NUM; const mt = g.measureText(year), asc = mt.actualBoundingBoxAscent || fs * .73;
+    g.fillStyle = holo(X, W - X); g.fillText(year, X + (W - 2 * X - mt.width) / 2, y + asc); y += asc;
+  }
+  y += 92;
+  g.textAlign = 'right'; g.fillStyle = '#F6F2FF'; g.font = '800 54px ' + DISP; ls(-2); g.fillText('CLAUDE CODE', W - X, y); const cw = g.measureText('CLAUDE CODE').width; ls(0);
+  g.fillStyle = CY; g.font = 'italic 400 84px ' + SERIF; g.fillText('with', W - X - cw - 22, y); g.textAlign = 'left';
+  // sticker
+  g.save(); g.translate(W - X - 70, 268); g.rotate(.24); g.fillStyle = LIME; burst(0, 0, 132, 13); g.fill();
+  g.fillStyle = DARK; g.textAlign = 'center'; g.font = '800 22px ' + DISP; g.fillText('IT’S', 0, -40); g.fillText('SEASON', 0, 58);
+  g.font = '400 62px ' + NUM; g.fillText('WRAPPED', 0, 26); g.restore(); g.textAlign = 'left';
+  // archetype
+  y += 52;
+  if (archName){
+    const boxH = 300; g.fillStyle = 'rgba(246,242,255,.1)'; rr(X - 28, y, W - 2 * X + 56, boxH, 52); g.fill();
+    g.strokeStyle = 'rgba(246,242,255,.3)'; g.lineWidth = 2.5; rr(X - 28, y, W - 2 * X + 56, boxH, 52); g.stroke();
+    const cx = X + 112, cy = y + boxH / 2;
+    let cg = GO; if (g.createConicGradient){ cg = g.createConicGradient(.4, cx, cy); [CY, PK, GO, LIME, CY].forEach((col, k) => cg.addColorStop(k / 4, col)); }
+    g.save(); g.translate(cx, cy); g.rotate(.2); g.translate(-cx, -cy); g.fillStyle = cg; burst(cx, cy, 126, 13); g.fill(); g.restore();
+    g.fillStyle = '#06041A'; g.beginPath(); g.arc(cx, cy, 86, 0, Math.PI * 2); g.fill();
+    g.font = '92px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#F6F2FF'; g.fillText(str(AR.emoji) || '*', cx, cy + 6);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const tx = X + 262, tw = W - X - tx;
+    const U = archName.toUpperCase();
+    let fs = 62; ls(-2); g.font = '900 ' + fs + 'px ' + DISP;
+    let lines = wrapLines(g, U, tw, 9);
+    while ((lines.length > 2 || lines.some(l => g.measureText(l).width > tw)) && fs > 34){ fs -= 4; g.font = '900 ' + fs + 'px ' + DISP; lines = wrapLines(g, U, tw, 9); }
+    lines = wrapLines(g, U, tw, 2); ls(0);
+    g.font = 'italic 400 37px ' + SERIF;
+    const tag = str(AR.tagline) ? wrapLines(g, AR.tagline, tw, 2) : [];
+    const blockH = 24 + 14 + lines.length * fs * 1.04 + (tag.length ? 14 + tag.length * 41 : 0);
+    let ly = y + (boxH - blockH) / 2 + 22;
+    g.fillStyle = 'rgba(246,242,255,.8)'; g.font = '700 22px ' + MONO; ls(5); g.fillText('YOUR ARCHETYPE', tx, ly); ls(0);
+    ly += 14; g.fillStyle = holo(tx, tx + tw * .9); g.font = '900 ' + fs + 'px ' + DISP; ls(-2);
+    lines.forEach(l => { ly += fs * 1.04; g.fillText(l, tx, ly - fs * .12); }); ls(0);
+    ly += 14; g.font = 'italic 400 37px ' + SERIF; g.fillStyle = '#F6F2FF';
+    tag.forEach(l => { ly += 41; g.fillText(l, tx, ly - 6); });
+    y += boxH;
+  }
+  // stats grid
+  const stats = cardStats(), cols = stats.length > 4 ? 3 : 2, rows = Math.ceil(stats.length / cols);
+  const top = y + 44, bottom = hoursOK ? 1548 : 1690, rowH = rows ? Math.min(190, (bottom - top) / rows) : 0, colW = (W - 2 * X + 30) / cols;
+  const scol = ['#F6F2FF', LIME, CY, PK, GO, '#F6F2FF'];
+  stats.forEach((st, k) => {
+    const cx = X + (k % cols) * colW, cy = top + Math.floor(k / cols) * rowH;
+    g.fillStyle = 'rgba(246,242,255,.28)'; g.fillRect(cx, cy, colW - 30, 2.5);
+    let fs = Math.min(128, rowH * .62); g.font = '400 ' + fs + 'px ' + NUM;
+    while (g.measureText(st[0].toUpperCase()).width > colW - 40 && fs > 40){ fs -= 4; g.font = '400 ' + fs + 'px ' + NUM; }
+    g.fillStyle = scol[k % scol.length]; g.fillText(st[0].toUpperCase(), cx, cy + rowH * .7);
+    g.fillStyle = 'rgba(246,242,255,.86)'; g.font = '700 21px ' + MONO; ls(3); g.fillText(st[1].toUpperCase(), cx, cy + rowH * .7 + 34); ls(0);
+  });
+  // 24 hour strip
+  if (hoursOK){
+    const sy = 1700, sh = 92, mx = Math.max(...hours), bw = (W - 2 * X) / 24;
+    g.fillStyle = 'rgba(246,242,255,.86)'; g.font = '700 21px ' + MONO; ls(3); g.fillText('MY 24 HOURS', X, sy - sh - 20);
+    g.textAlign = 'right'; if (peakHour != null) g.fillText('PEAK ' + hour12(peakHour), W - X, sy - sh - 20); g.textAlign = 'left'; ls(0);
+    const hg = holo(X, W - X);
+    hours.forEach((v, k) => { const bh = 8 + (v / mx) * (sh - 8); g.globalAlpha = k === peakHour ? 1 : .35 + .5 * v / mx; g.fillStyle = k === peakHour ? LIME : hg; rr(X + k * bw + 4, sy - bh, bw - 8, bh, Math.min(10, (bw - 8) / 2)); g.fill(); });
+    g.globalAlpha = 1;
+  }
+  // footer
+  g.fillStyle = holo(X, W - X); rr(X, 1738, W - 2 * X, 92, 46); g.fill();
+  g.fillStyle = DARK; g.font = '800 30px ' + MONO; g.textAlign = 'center'; g.fillText('Make yours: run /claude-wrapped', W / 2, 1795);
+  if (detailStart && detailStart !== winStart && winStart){ g.fillStyle = 'rgba(246,242,255,.8)'; g.font = '500 21px ' + MONO; g.fillText('Prompts since ' + winStart + ' · tools and tokens since ' + detailStart, W / 2, 1872); }
+  g.textAlign = 'left';
+  return cv;
+}
+slide({id:'summary', mood:M.sum, trans:'up', dur:0, when:() => cardStats().length >= 2, render(c, x){
+  c.classList.add('center');
+  c.style.paddingBottom = '3rem';
+  const cv = h('canvas', {role:'img', 'aria-label':'Your Claude Code Wrapped share card'});
+  drawCard(cv);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cv.isConnected) drawCard(cv); });
+  const dl = ev => { ev.stopPropagation(); download(); };
+  kids(c,
+    h('div', {class:'sp'}),
+    h('div', {class:'cardwrap'}, cv),
+    h('div', {class:'sp'}),
+    h('div', {class:'btns r', i:8},
+      h('button', {class:'btn', type:'button', onclick: dl}, s('svg', {viewBox:'0 0 24 24'}, s('path', {d:'M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14'})), 'Download card'),
+      h('button', {class:'btn ghost', type:'button', onclick: ev => { ev.stopPropagation(); go(0); }}, s('svg', {viewBox:'0 0 24 24'}, s('path', {d:'M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5'})), 'Replay')),
+    h('div', {class:'sp'}));
+}});
+slide({id:'empty', mood:M.intro, trans:'up', dur:0, when:() => false, render(c){
+  c.classList.add('center');
+  kids(c, h('div', {class:'sp'}), h('div', {class:'h'}, words('Nothing to wrap', 1), ' ', h('em', null, words('yet.', 4))),
+    h('div', {class:'p l r', i:6, style:'margin-top:1.6rem'}, 'We couldn’t find enough Claude Code history on this machine. Go type a few prompts and come back.'), h('div', {class:'sp2'}));
+}});
+
+function cardDataURL(){ return drawCard(document.createElement('canvas')).toDataURL('image/png'); }
+function download(){
+  const cv = drawCard(document.createElement('canvas'));
+  const fn = 'claude-code-wrapped' + (year ? '-' + year : '') + '.png';
+  const save = url => { const a = h('a', {href:url, download:fn}); document.body.appendChild(a); a.click(); a.remove(); };
+  if (cv.toBlob) cv.toBlob(bl => { if (!bl) return save(cv.toDataURL('image/png')); const u = URL.createObjectURL(bl); save(u); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/png');
+  else save(cv.toDataURL('image/png'));
+}
+
+/* ---------- confetti ---------- */
+function confetti(cv, colors, startMs){
+  let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const parts = Array.from({length: 130}, () => { const a = rnd() * Math.PI * 2, sp = .25 + rnd() * .95;
+    return {a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - .55, w: .7 + rnd() * .9, hh: .35 + rnd() * .5, col: colors[Math.floor(rnd() * colors.length)], rot: rnd() * 6, vr: (rnd() - .5) * 12, round: rnd() < .25}; });
+  let sized = false;
+  return (t, isStatic) => {
+    const tt = isStatic ? .42 : (t - startMs) / 1000;
+    if (!sized){ const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; cv.width = r.width * d; cv.height = r.height * d; sized = true; }
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, u = W / 43;
+    g.clearRect(0, 0, W, H);
+    if (tt < 0 || tt > 6) return;
+    const ox = W / 2, oy = H * .3;
+    for (const p of parts){
+      const drag = 1 - Math.exp(-tt * 1.6);
+      const px = ox + p.vx * drag * 30 * u, py = oy + p.vy * drag * 30 * u + 9 * u * tt * tt * (.6 + p.w * .3);
+      if (py > H + 40) continue;
+      g.save(); g.translate(px, py); g.rotate(p.rot + p.vr * tt); g.globalAlpha = Math.max(0, Math.min(1, 4.5 - tt)) * .95; g.fillStyle = p.col;
+      if (p.round){ g.beginPath(); g.arc(0, 0, p.hh * u * .7, 0, 7); g.fill(); } else g.fillRect(-p.w * u / 2, -p.hh * u * Math.abs(Math.cos(tt * 5 + p.rot)) / 2, p.w * u, p.hh * u * Math.abs(Math.cos(tt * 5 + p.rot)) + 1);
+      g.restore();
+    }
+  };
+}
+
+/* ---------- engine ---------- */
+let ACTIVE = SLIDES.filter(d => { try { return d.when(); } catch (e) { return false; } });
+if (ACTIVE.length < 3) ACTIVE = [SLIDES[0], SLIDES.find(d => d.id === 'empty')];
+const N = ACTIVE.length;
+const phone = document.getElementById('phone'), deck = document.getElementById('deck'), barsEl = document.getElementById('bars'), live = document.getElementById('live');
+const fills = ACTIVE.map(() => { const i = h('i'); barsEl.appendChild(h('div', {class:'seg'}, i)); return i; });
+if (STATIC || REDUCED) document.documentElement.classList.add('static');
+if (year) document.title = 'Claude Code Wrapped ' + year;
+
+let cur = -1, t = 0, last = 0, ticks = [], held = false, userPaused = false, lastTap = null;
+const DEFAULT_DUR = 7500;
+const isPaused = () => held || userPaused || document.hidden;
+
+function layout(){
+  const vw = window.innerWidth, vh = window.innerHeight, full = vw <= 540;
+  document.body.classList.toggle('full', full);
+  const u = full ? Math.min(vw / 43, vh / 86) : Math.min((vh - 32) / 93.2, 10.6, (vw - 32) / 43);
+  document.documentElement.style.fontSize = Math.max(5, u).toFixed(3) + 'px';
+}
+function fitText(el){
+  if (!el.closest('.c')) return;
+  const max = el.closest('.c').clientWidth - parseFloat(getComputedStyle(el.closest('.c')).paddingLeft) * 2;
+  const w = el.scrollWidth;
+  if (w > max && w > 0){ const fs = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = (fs * max / w * .985 / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(3) + 'rem'; }
+}
+function fillText(el, capRem, after){
+  const box = el.closest('.c'); if (!box) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const max = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2;
+  const w = el.offsetWidth; if (!w) return;
+  const fs = Math.min(capRem || 99, parseFloat(getComputedStyle(el).fontSize) * max / w * .985 / rem);
+  el.style.fontSize = fs.toFixed(3) + 'rem';
+  if (after) after(fs);
+}
+function go(i){
+  i = Math.max(0, Math.min(N - 1, i));
+  const def = ACTIVE[i], m = def.mood;
+  const dark = isDark(m);
+  const el = h('section', {class:'slide t-' + (cur < 0 ? 'none' : def.trans || 'zoom'), 'data-id': def.id, 'aria-roledescription':'slide', 'aria-label': (i + 1) + ' of ' + N,
+    style:'--bg:' + m.bg + ';--fg:' + m.fg + ';--a1:' + m.a1 + ';--a2:' + m.a2 + ';--a3:' + m.a3 + ';--sb:' + (dark ? m.a1 : m.fg) + ';--sf:' + (dark ? INK : m.bg)});
+  if (lastTap){ el.style.setProperty('--tx', lastTap[0] + '%'); el.style.setProperty('--ty', lastTap[1] + '%'); }
+  const bg = h('div', {class:'bgl', 'aria-hidden':'true'}, MESH[i % MESH.length].map((q, k) => h('div', {class:'blob', style:'--c:' + m.mesh[k][0] + ';--o:' + m.mesh[k][1] + ';left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;--dx:' + q[3] + 'rem;--dy:' + q[4] + 'rem;--t:' + q[5] + 's;--sc:' + (1.1 + (k % 3) * .12)})), h('div', {class:'sheen'}), h('div', {class:'grain'}));
+  const dl = h('div', {class:'dl', 'aria-hidden':'true'});
+  const c = h('div', {class:'c'});
+  el.appendChild(bg); el.appendChild(dl); el.appendChild(c);
+  slideNo = i + 1;
+  const x = {fits: [], fills: [], counts: [], ticks: [],
+    tick(fn){ this.ticks.push(fn); },
+    fit(e){ this.fits.push(e); return e; },
+    /** Grow or shrink e so it spans the content width. capRem limits the font size. */
+    fill(e, capRem, after){ this.fills.push([e, capRem, after]); return e; },
+    decor(...nodes){ kids(dl, nodes); },
+    count(v, fmt, o){ o = o || {}; const e = h('span', {class: o.cls || null, style: o.style || null, i: o.i}); e.textContent = fmt(v);
+      this.counts.push({e, v, fmt, fin: fmt(v), delay: o.delay != null ? o.delay : 350 + (o.i || 0) * 80, dur: o.dur || 1500}); return e; }};
+  const old = [...deck.children];
+  old.slice(0, -1).forEach(e => e.remove());
+  const prev = old[old.length - 1];
+  deck.appendChild(el);
+  try { def.render(c, x); } catch (err) { console.error('slide ' + def.id + ' failed', err); }
+  x.fits.forEach(fitText);
+  x.fills.forEach(q => fillText(q[0], q[1], q[2]));
+  live.textContent = c.innerText.replace(/\s+/g, ' ').trim().slice(0, 600);
+  const animate = !REDUCED;
+  x.counts.forEach(q => {
+    if (!animate || q.v < 4) return;
+    q.e.textContent = q.fmt(0);
+    x.ticks.push(tm => { const p = Math.max(0, Math.min(1, (tm - q.delay) / q.dur)); const tx = p >= 1 ? q.fin : q.fmt(q.v * (1 - Math.pow(1 - p, 4))); if (q.e.textContent !== tx) q.e.textContent = tx; });
+  });
+  if (prev){ if (animate){ prev.classList.add('leave'); setTimeout(() => prev.remove(), 850); } else prev.remove(); }
+  cur = i; t = 0; ticks = x.ticks;
+  ticks.forEach(f => f(REDUCED ? 1e9 : 0, REDUCED));
+  phone.style.setProperty('--chrome', m.fg); phone.style.setProperty('--chrome-bg', m.bg);
+  document.body.style.setProperty('--bd1', m.mesh[0][0]); document.body.style.setProperty('--bd2', m.mesh[1][0]); document.body.style.setProperty('--bd3', m.mesh[2][0]);
+  fills.forEach((f, k) => f.style.transform = 'scaleX(' + (k < i ? 1 : 0) + ')');
+  if (STATIC) fills[i].style.transform = 'scaleX(1)';
+}
+function frame(now){
+  const dt = Math.min(100, now - (last || now)); last = now;
+  document.documentElement.classList.toggle('paused', isPaused());
+  if (!isPaused() && !STATIC && cur >= 0){
+    t += dt;
+    if (!REDUCED) for (const f of ticks) f(t, false);
+    const def = ACTIVE[cur], d = def.dur === 0 ? 0 : (def.dur || DEFAULT_DUR);
+    if (d){ fills[cur].style.transform = 'scaleX(' + Math.min(1, t / d).toFixed(4) + ')'; if (t >= d && cur < N - 1) go(cur + 1); }
+    else fills[cur].style.transform = 'scaleX(1)';
+  }
+  requestAnimationFrame(frame);
+}
+const next = () => { if (cur < N - 1) go(cur + 1); };
+const back = () => go(cur > 0 ? cur - 1 : 0);
+
+let downAt = 0, holdTimer = 0, downOK = false;
+phone.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('button,a')) { downOK = false; return; }
+  downOK = true; downAt = performance.now();
+  clearTimeout(holdTimer); holdTimer = setTimeout(() => { held = true; }, 220);
+});
+const release = (ev, nav) => {
+  clearTimeout(holdTimer);
+  const wasHeld = held; held = false;
+  if (!downOK) return; downOK = false;
+  if (!nav || wasHeld) return;
+  const r = phone.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  lastTap = [Math.round(fx * 100), Math.round(fy * 100)];
+  if (fx < .3) back(); else next();
+};
+phone.addEventListener('pointerup', ev => release(ev, true));
+phone.addEventListener('pointercancel', ev => release(ev, false));
+phone.addEventListener('pointerleave', ev => release(ev, false));
+phone.addEventListener('contextmenu', ev => ev.preventDefault());
+document.getElementById('pp').addEventListener('click', ev => { ev.stopPropagation(); userPaused = !userPaused; document.documentElement.classList.toggle('userpaused', userPaused); });
+window.addEventListener('keydown', ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const onBtn = ev.target && ev.target.closest && ev.target.closest('button');
+  const k = ev.key;
+  if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || (!onBtn && (k === ' ' || k === 'Enter'))){ ev.preventDefault(); lastTap = null; next(); }
+  else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp'){ ev.preventDefault(); lastTap = null; back(); }
+  else if (k === 'Home'){ go(0); } else if (k === 'End'){ go(N - 1); }
+  else if (k === 'p' || k === 'P'){ document.getElementById('pp').click(); }
+  else if (k === 'r' || k === 'R'){ go(0); }
+});
+window.addEventListener('resize', layout);
+
+layout();
+/* Text is measured to fit, and the card is drawn on a canvas, so wait for the embedded fonts first. */
+let booted = false;
+function boot(){
+  if (booted) return; booted = true;
+  window.__wrapped = {go, count: N, ids: ACTIVE.map(d => d.id), cardDataURL, share: SHARE, get index(){ return cur; }};
+  go(0);
+  requestAnimationFrame(frame);
+}
+const FONTS = ['400 1em "Anton"', '800 1em "Unbounded"', '900 1em "Unbounded"', '700 1em "Unbounded"', 'italic 400 1em "Instrument Serif"', '500 1em "Space Grotesk"', '700 1em "Space Grotesk"', '500 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'];
+if (document.fonts && document.fonts.load){
+  Promise.all(FONTS.map(f => document.fonts.load(f, 'Ag0123'))).then(boot, boot);
+  setTimeout(boot, 2500);
+} else boot();
+})();
+</script>
+</body>
+</html>
