@@ -357,7 +357,7 @@ def main():
     ap.add_argument("-o", "--out", default="stats.json")
     ap.add_argument("--tz", default=os.environ.get("TZ") or None, help="IANA zone, e.g. America/New_York")
     ap.add_argument("--name", default=None)
-    ap.add_argument("--claude-dir", default=os.path.expanduser("~/.claude"))
+    ap.add_argument("--claude-dir", default=os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"))
     ap.add_argument("--year", type=int, default=dt.date.today().year)
     ap.add_argument("--digest", default=None, help="also write a short digest of your sessions, for naming quests")
     ap.add_argument("--topics", default=None, help="topics.json with quest names (see SKILL.md)")

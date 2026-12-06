@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One command: scan your local Claude Code data, build the Wrapped page, open it.
 
-  python3 wrapped.py [--out-dir ~/claude-wrapped] [--tz America/New_York] [--name Alex] [--share] [--no-open]
+  python3 wrapped.py [--out-dir ~/claude-wrapped] [--tz America/New_York] [--name Alex] [--claude-dir DIR] [--share] [--no-open]
 """
 import argparse
 import os
@@ -18,6 +18,7 @@ def main():
     ap.add_argument("--tz")
     ap.add_argument("--name")
     ap.add_argument("--year")
+    ap.add_argument("--claude-dir", help="Claude Code data folder (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
     ap.add_argument("--share", action="store_true", help="hide personal details (projects, quotes, timezone)")
     ap.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
@@ -29,9 +30,9 @@ def main():
             "--digest", os.path.join(a.out_dir, "digest.json")]
     if os.path.exists(topics):
         scan += ["--topics", topics]
-    for flag in ("tz", "name", "year"):
+    for flag in ("tz", "name", "year", "claude_dir"):
         if getattr(a, flag):
-            scan += [f"--{flag}", str(getattr(a, flag))]
+            scan += [f"--{flag.replace('_', '-')}", str(getattr(a, flag))]
     subprocess.run(scan, check=True)
     build = [sys.executable, os.path.join(HERE, "build.py"), stats, "-o", page] + (["--share"] if a.share else [])
     subprocess.run(build, check=True)

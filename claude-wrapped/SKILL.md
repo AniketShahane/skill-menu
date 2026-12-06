@@ -61,6 +61,9 @@ Steps you can run on their own:
 - **Tools, tokens, models, robots, marathon:** session transcripts in `~/.claude/projects/`.
   Claude Code deletes old transcripts (`cleanupPeriodDays`, default 30), so these cover a shorter
   window. Each slide names its window.
+- **Every folder counts.** Claude Code saves each chat under `~/.claude/projects/<folder>/`, for
+  every folder you ran it in, so all of them are read. A custom `CLAUDE_CONFIG_DIR` is followed.
+  Chats on another machine or in a container are not here: run it there with `--claude-dir`.
 - **Your sessions vs the robot crew:** a session is yours when it holds a prompt you typed. All
   others (`claude -p`, cron jobs, background agents) are the robot crew.
 - **Tokens** count input, output and cache tokens per API call, once per message.
