@@ -6,7 +6,7 @@
 // Writes slide-01.png ... and card.png (the download card) into outdir.
 // Exits non-zero on console errors, page errors, placeholder text
 // ("undefined", "NaN", ...), text that runs outside the 430x932 frame,
-// or any --forbid word found in the page source (use it to check --share output).
+// a sticker sitting on text, or any --forbid word found in the page source (use it to check --share output).
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -98,8 +98,33 @@ for (let i = 0; i < count; i++) {
         out.overflow.push(`${el.tagName.toLowerCase()}.${el.className && el.className.baseVal === undefined ? el.className : ''} "${(el.textContent || '').trim().slice(0, 40)}" [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`);
       }
     }
+    // Stickers (.stk, .badge) must not sit on text. Big one-line type is measured by its ink,
+    // other text by its line boxes; the sticker box is shrunk a little for its round or tilted shape.
+    out.stickers = [];
+    const sr = slide.getBoundingClientRect();
+    for (const st of slide.querySelectorAll('.stk, .badge')){
+      const o = window.__wrapped.offsetIn(st, slide); if (!o) continue;
+      const w = st.offsetWidth, hh = st.offsetHeight, ins = Math.min(w, hh) * .12;
+      const S = {l: o[0] + ins, t: o[1] + ins, r: o[0] + w - ins, b: o[1] + hh - ins};
+      const boxes = [];
+      for (const el of slide.querySelectorAll('.c *, .rep')){
+        if (st.contains(el) || el.closest('.stk, .badge, .drum, .hint')) continue;
+        const own = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+        const big = parseFloat(getComputedStyle(el).fontSize) >= 40 && getComputedStyle(el).whiteSpace === 'nowrap';
+        if (big && own.length && !el.children.length){ const k = window.__wrapped.ink(el, slide); if (k) boxes.push([k, el]); continue; }
+        for (const n of own){
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          for (const r of rg.getClientRects()) boxes.push([{l: r.left - sr.left, t: r.top - sr.top + r.height * .15, r: r.right - sr.left, b: r.bottom - sr.top - r.height * .15}, el]);
+        }
+      }
+      for (const [k, el] of boxes){
+        const ix = Math.min(S.r, k.r) - Math.max(S.l, k.l), iy = Math.min(S.b, k.b) - Math.max(S.t, k.t);
+        if (ix > 2 && iy > 2){ out.stickers.push(`"${st.textContent.trim().slice(0, 16)}" sits on "${(el.textContent || '').trim().slice(0, 24)}" (${Math.round(ix)}x${Math.round(iy)}px)`); break; }
+      }
+    }
     return out;
   }, [W, H]);
+  for (const o of report.stickers || []) problems.push(`slide ${String(i + 1).padStart(2, '0')} (${ids[i]}): sticker overlap: ${o}`);
   const label = `slide ${String(i + 1).padStart(2, '0')} (${ids[i]})`;
   const bad = report.text.match(/\b(undefined|NaN|null|Infinity)\b|\[object/);
   if (bad) problems.push(`${label}: placeholder text "${bad[0]}"`);

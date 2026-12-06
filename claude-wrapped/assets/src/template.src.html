@@ -257,7 +257,7 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
 </style>
 </head>
 <body>
-<div id="backdrop" aria-hidden="true"></div>
+<div id="backdrop" aria-hidden="true"><div class="bdl"></div><div class="bdl"></div></div>
 <div id="backgrain" class="grain" aria-hidden="true"></div>
 <main id="phone" tabindex="0" aria-roledescription="story" aria-label="Claude Code Wrapped. Use the arrow keys to move between slides.">
   <div id="deck"></div>
@@ -458,8 +458,10 @@ slide({id:'intro', mood:M.intro, trans:'zoom', dur:7000, when:() => true, render
     lines.forEach((l, k) => l.classList.toggle('on', t > t0 + k * 380));
   });
   c.style.setProperty('--base', '300ms');
-  x.decor(spark('left:7%;top:44%;--sz:2.6rem'), spark('right:9%;top:13%;--sz:3.6rem;--col:var(--a3);--t:2.6s'), spark('right:16%;bottom:17%;--sz:2rem;--col:#D4FF3A;--t:4s'));
+  x.decor(spark('left:6%;top:35.5%;--sz:2.6rem'), spark('right:9%;top:13%;--sz:3.6rem;--col:var(--a3);--t:2.6s'), spark('right:16%;bottom:17%;--sz:2rem;--col:#D4FF3A;--t:4s'));
   const who = name && name.length <= 16 ? name + '’s' : 'Your';
+  const whoEl = h('div', {class:'ser', style:'font-size:6rem;text-align:left;margin-bottom:-1.2rem;position:relative;z-index:1'}, chars(who, 0));
+  const yrEl = year ? h('span', {class:'yr grad slam', i:3, style:'transform-origin:50% 60%'}, year) : null;
   kids(c,
     h('div', {class:'sp'}),
     h('div', {class:'r', style:'width:100%'}, h('div', {class:'term'},
@@ -467,10 +469,10 @@ slide({id:'intro', mood:M.intro, trans:'zoom', dur:7000, when:() => true, render
       h('div', {class:'bd'}, h('div', null, h('span', {class:'pr'}, '$ '), cmdEl, h('span', {class:'cur'})), lines))),
     h('div', {class:'sp'}),
     h('div', {style:'--base:2700ms;width:100%;position:relative'},
-      h('div', {class:'ser', style:'font-size:6rem;text-align:left;margin-bottom:-1.2rem;position:relative;z-index:1'}, chars(who, 0)),
-      year ? h('div', null, x.fill(h('span', {class:'yr grad slam', i:3, style:'transform-origin:50% 60%'}, year), 26)) : h('div', {class:'h', style:'font-size:7rem'}, words('year', 1)),
+      whoEl,
+      year ? h('div', null, x.fill(yrEl, 26)) : h('div', {class:'h', style:'font-size:7rem'}, words('year', 1)),
       h('div', {class:'h', style:'font-size:2.8rem;text-align:right;margin-top:-.4rem'}, h('em', null, words('with', 6)), ' ', words('Claude Code', 7)),
-      h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.6rem;top:-2.2rem;--rot:14deg;--sz:10.5rem;--sb:#D4FF3A;--sf:#0B0614;--d:3.5s;font-size:1.05rem'}, h('span', null, 'it’s', h('b', {style:'font-size:2.1em'}, 'Wrapped'), 'season'))),
+      x.dodge(h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.6rem;top:-2.2rem;--rot:14deg;--sz:10.5rem;--sb:#D4FF3A;--sf:#0B0614;--d:3.5s;font-size:1.05rem'}, h('span', null, 'it’s', h('b', {style:'font-size:2.1em'}, 'Wrapped'), 'season')), year ? yrEl : null, whoEl)),
     h('div', {class:'p r', i:10, style:'--base:2700ms;margin-top:1.4rem'}, 'We read the logs so you don’t have to.'),
     h('div', {class:'sp'}),
     band(['Claude Code Wrapped', year || 'your year', 'prompts', 'robots', 'tokens', 'receipts'], '--rot:-3deg;--d:3.4s', 'flow'),
@@ -481,7 +483,7 @@ slide({id:'intro', mood:M.intro, trans:'zoom', dur:7000, when:() => true, render
 }});
 
 /* 2. the big number */
-slide({id:'big', mood:M.big, trans:'iris', when:() => !!prompts, render(c, x){
+slide({id:'big', mood:M.big, trans:'push', when:() => !!prompts, render(c, x){
   const da = pos(meta.days_active) ? Math.round(meta.days_active) : null;
   const dw = pos(meta.days_in_window) ? Math.round(meta.days_in_window) : null;
   const hrs = pos(T.hours_with_claude) ? T.hours_with_claude : null;
@@ -501,12 +503,14 @@ slide({id:'big', mood:M.big, trans:'iris', when:() => !!prompts, render(c, x){
   const dayLine = share == null ? null : share >= .85 ? 'Basically roommates.' : share >= .6 ? 'That’s a real habit.' : share >= .3 ? 'A steady thing.' : 'Quality over quantity.';
   const big = compactBig(prompts);
   x.decor(echo(big, '--fs:52rem;right:-9rem;bottom:-7rem;--rot:-12deg;--o:.13'));
+  const bigEl = x.count(prompts, compactBig, {cls:'huge slam', i:5});
+  const typedEl = h('div', {class:'ser', style:'font-size:5.4rem;margin-bottom:-.6rem'}, h('span', null, chars('You typed', 1)));
   kids(c,
     kick('the big number'),
     h('div', {class:'sp'}),
-    h('div', {class:'ser', style:'font-size:5.4rem;margin-bottom:-.6rem'}, chars('You typed', 1)),
-    h('div', {style:'position:relative'}, x.fill(x.count(prompts, compactBig, {cls:'huge slam', i:5}), 30),
-      perDay && da > 1 ? stk('round', 'right:-1.2rem;top:-5.6rem;--rot:12deg;--sz:10rem;--d:1.5s', h('span', null, 'about', h('b', null, fmtInt(perDay)), 'a day')) : null),
+    typedEl,
+    h('div', {style:'position:relative'}, x.fill(bigEl, 30),
+      perDay && da > 1 ? x.dodge(stk('round', 'right:-1.2rem;top:-5.6rem;--rot:12deg;--sz:10rem;--d:1.5s', h('span', null, 'about', h('b', null, fmtInt(perDay)), 'a day')), bigEl, typedEl) : null),
     h('div', {style:'margin-top:1rem'}, x.fill(h('span', {class:'huge out r', i:9}, plural(prompts, 'prompt') + '.'), 9.6)),
     perDay && da > 1 ? h('div', {class:'p l r', i:11, style:'margin-top:1.4rem'}, 'About ', b(fmtInt(perDay)), ' a day, on the days you showed up.') : null,
     h('div', {class:'sp'}),
@@ -565,7 +569,7 @@ slide({id:'rhythm', mood:M.rhythm, trans:'up', when:() => hoursOK, render(c, x){
 
 /* 4. busiest day + streak */
 const busy = obj(RH.busiest_day), busyDate = dateShort(busy.date), streakN = pos(RH.longest_streak_days) ? Math.round(RH.longest_streak_days) : null;
-slide({id:'streak', mood:M.streak, trans:'wipe', when:() => (busyDate && pos(busy.prompts)) || (streakN && streakN > 1), render(c, x){
+slide({id:'streak', mood:M.streak, trans:'push', when:() => (busyDate && pos(busy.prompts)) || (streakN && streakN > 1), render(c, x){
   const wd = (Array.isArray(RH.weekdays) && RH.weekdays.length === 7) ? RH.weekdays.map(v => pos(v) ? v : 0) : null;
   const hasBusy = busyDate && pos(busy.prompts);
   const bp = hasBusy ? busy.prompts : 0;
@@ -585,12 +589,13 @@ slide({id:'streak', mood:M.streak, trans:'wipe', when:() => (busyDate && pos(bus
       cells.appendChild(h('i', {class: last ? 'last' : null, style:'--k:' + k + ';--o:' + (.25 + .6 * k / show).toFixed(2)}, last ? (streakN > show ? null : '🔥') : null));
     }
   }
+  let busyEl = null;
   if (streakN && streakN > 1) x.decor(echo(String(streakN), '--fs:50rem;right:-4rem;bottom:-9rem;--rot:8deg;--o:.13'));
   kids(c,
     kick(hasBusy ? 'your biggest day' : 'your streak'),
     hasBusy ? [
-      h('div', {style:'margin-top:1rem;position:relative'}, x.fill(h('span', {class:'huge grad slam', i:1}, busyDate), 21),
-        stk('burst', 'right:-1.4rem;bottom:-8rem;--rot:10deg;--sz:10.5rem;--d:1.3s', h('span', null, h('b', null, fmtInt(bp)), plural(bp, 'prompt')))),
+      h('div', {style:'margin-top:1rem;position:relative'}, x.fill(busyEl = h('span', {class:'huge grad slam', i:1}, busyDate), 21),
+        x.dodge(stk('burst', 'right:-1.4rem;bottom:-8rem;--rot:10deg;--sz:10.5rem;--d:1.3s', h('span', null, h('b', null, fmtInt(bp)), plural(bp, 'prompt'))), busyEl)),
       h('div', {class:'p l r', i:4, style:'margin-top:.4rem;padding-right:9rem'}, b(fmtInt(bp) + ' ' + plural(bp, 'prompt')), ' in one day. ',
         bp >= 120 ? 'Were your fingers okay?' : bp >= 50 ? 'You were on one.' : 'A good day at the office.'),
     ] : null,
@@ -643,7 +648,7 @@ slide({id:'voice', mood:M.voice, trans:'drop', when:() => pos(V.avg_prompt_words
 }});
 
 /* 6. manners */
-slide({id:'manners', mood:M.manners, trans:'iris', when:() => [V.please, V.thanks, V.sorry].filter(v => num(v) != null).length >= 2 && !!prompts, render(c, x){
+slide({id:'manners', mood:M.manners, trans:'push', when:() => [V.please, V.thanks, V.sorry].filter(v => num(v) != null).length >= 2 && !!prompts, render(c, x){
   const pl = num(V.please) || 0, th = num(V.thanks) || 0, so = num(V.sorry), sh = num(V.shouts), it = num(V.interrupts);
   const rate = num(V.please_pct) != null ? V.please_pct : (pl / prompts * 100);
   const polite = (pl + th) / prompts;
@@ -678,16 +683,18 @@ slide({id:'catch', mood:M.catch, trans:'up', when:() => !!ultra || openers.lengt
   const small = [['think hard', V.think_hard], ['go', V.go_count], ['yes', V.yes_count], ['commit', V.commit_count]].filter(p => pos(p[1]) && p[1] >= 2).sort((a, z) => z[1] - a[1]).slice(0, 3);
   const mx = openers.length ? openers[0][1] : 1;
   const sw = sigWords.slice(0, 12).map(p => p[0].slice(0, 18));
+  const magicEl = h('div', {class:'ser', style:'margin-top:1.4rem;font-size:4.4rem'}, chars('Your magic word', 1));
+  const ultraEl = h('span', {class:'ultra grad slam', i:6}, 'ultrathink');
   const reps = [0, 1].map(() => h('div', {class:'rep fade', i:4, 'data-t':'ultrathink', 'aria-hidden':'true', 'data-decor':''}));
   kids(c,
     kick('your catchphrases'),
     ultra ? [
-      h('div', {class:'ser', style:'margin-top:1.4rem;font-size:4.4rem'}, chars('Your magic word', 1)),
+      magicEl,
       h('div', {style:'position:relative;margin-top:.4rem'},
         reps[0],
-        h('div', {style:'line-height:0'}, x.fill(h('span', {class:'ultra grad slam', i:6}, 'ultrathink'), 14, fs => reps.forEach(e => e.style.fontSize = fs.toFixed(3) + 'rem'))),
+        h('div', {style:'line-height:0'}, x.fill(ultraEl, 14, fs => reps.forEach(e => e.style.fontSize = fs.toFixed(3) + 'rem'))),
         reps[1],
-        h('span', {class:'badge', 'data-decor':'', style:'position:absolute;right:-1.2rem;top:-4.6rem'}, '×' + fmtInt(ultra))),
+        x.dodge(h('span', {class:'badge', 'data-decor':'', style:'position:absolute;right:-1.2rem;top:-4.6rem'}, '×' + fmtInt(ultra)), ultraEl, reps[0], magicEl)),
       h('div', {class:'p r', i:9, style:'margin-top:1rem'}, 'You asked Claude to think harder ', b(fmtInt(ultra) + ' ' + plural(ultra, 'time')), ultra >= 20 ? '. It did. Every time.' : '. It was happy to.'),
     ] : h('div', {class:'h', style:'margin-top:1.6rem'}, words('You have a', 1), ' ', h('em', null, words('way with words.', 4))),
     h('div', {class:'sp'}),
@@ -706,7 +713,7 @@ slide({id:'catch', mood:M.catch, trans:'up', when:() => !!ultra || openers.lengt
 }});
 
 /* 8. tools */
-slide({id:'tools', mood:M.tools, trans:'wipe', when:() => toolTop.length >= 1, render(c, x){
+slide({id:'tools', mood:M.tools, trans:'push', when:() => toolTop.length >= 1, render(c, x){
   const top = toolTop.slice(0, 5), mx = top[0][1];
   const calls = pos(T.tool_calls) ? T.tool_calls : null;
   const lines = {Bash:'Bash first, questions later.', Read:'You read before you write. Wise.', Edit:'Hands on. You came here to change things.', Write:'A blank file never scared you.',
@@ -740,7 +747,8 @@ slide({id:'tools', mood:M.tools, trans:'wipe', when:() => toolTop.length >= 1, r
 }});
 
 /* 9. the robot army */
-slide({id:'robots', mood:M.robots, trans:'iris', when:() => !!robotSessions, render(c, x){
+slide({id:'robots', mood:M.robots, trans:'push', when:() => !!robotSessions, render(c, x){
+  let robEl = null;
   const sp = pos(RB.share_pct) ? Math.min(100, RB.share_pct) : null, asleep = pos(RB.while_asleep) ? RB.while_asleep : null;
   const brd = obj(RB.busiest_robot_day), brdDate = dateShort(brd.date);
   const N = 50, bots = sp != null ? Math.max(1, Math.min(N, Math.round(sp / 100 * N))) : N;
@@ -748,9 +756,9 @@ slide({id:'robots', mood:M.robots, trans:'iris', when:() => !!robotSessions, ren
   // robots fill from the front rank; you stand at the back
   for (let k = 0; k < N; k++) army.appendChild(k < bots ? use('g-bot', 'bot', k) : use('g-me', 'me', k));
   kids(c,
-    kick('the robot army'),
-    h('div', {style:'margin-top:.8rem;position:relative'}, x.fill(x.count(robotSessions, compactBig, {cls:'huge grad slam', i:1}), 19),
-      sp != null ? stk('burst', 'right:-1.4rem;top:1rem;--rot:12deg;--sz:11rem;--d:1.4s', h('span', null, h('b', null, pct(sp)), 'robot-run')) : null),
+    kick('the robot army'), (robEl = x.count(robotSessions, compactBig, {cls:'huge grad slam', i:1}), null),
+    h('div', {style:'margin-top:.8rem;position:relative'}, x.fill(robEl, 19),
+      sp != null ? x.dodge(stk('burst', 'right:-1.4rem;top:1rem;--rot:12deg;--sz:11rem;--d:1.4s', h('span', null, h('b', null, pct(sp)), 'robot-run')), robEl) : null),
     h('div', {class:'h s', style:'margin-top:-.2rem'}, words(plural(robotSessions, 'session') + ' ran', 3), ' ', h('em', null, words('without you.', 5))),
     h('div', {class:'p r', i:8, style:'margin-top:1rem'}, 'Scheduled jobs, cron runs, background agents. You set them loose and walked away.'),
     h('div', {class:'sp'}),
@@ -804,9 +812,9 @@ const holes = (Array.isArray(WK.rabbit_holes) ? WK.rabbit_holes : []).map(obj).f
 const quoteText = (tx, n) => { tx = tx.replace(/\s+/g, ' ').replace(/[\s…]+$/, ''); return '“' + (tx.length > n ? tx.slice(0, n - 1).replace(/\s+\S*$/, '') : tx) + '…”'; };
 
 /* 11. the main quest */
-slide({id:'quest', mood:M.quest, trans:'wipe', dur:9000, when:() => !!mainQuest, render(c, x){
+slide({id:'quest', mood:M.quest, trans:'push', dur:9000, when:() => !!mainQuest, render(c, x){
   const q = mainQuest, rest = otherQuests.slice(0, 5), nm = q.name ? q.name.slice(0, 80) : null, long = !!nm && nm.length > 24;
-  let lines = ['Quest #1'];
+  let lines = ['Quest #1'], q1 = null, q2 = null, qh = null;
   if (nm){
     const ws = nm.split(/\s+/); lines = [nm];
     if (ws.length > 1 && nm.length > 9){
@@ -819,13 +827,13 @@ slide({id:'quest', mood:M.quest, trans:'wipe', dur:9000, when:() => !!mainQuest,
   x.decor(echo('XP', '--fs:42rem;right:-6rem;bottom:-6rem;--rot:-10deg;--o:.09'), spark('right:8%;top:47%;--sz:2.2rem;--col:var(--a2);--t:3.6s'));
   kids(c,
     kick('the main quest'),
-    h('div', {class:'h s', style:'margin-top:1.6rem'}, words('Your', 1), ' ', h('em', null, words('main', 2)), ' ', words('quest', 3)),
+    qh = h('div', {class:'h s', style:'margin-top:1.6rem'}, words('Your', 1), ' ', h('em', null, words('main', 2)), ' ', words('quest', 3)),
     h('div', {style:'position:relative;margin-top:.5rem'},
       long ? h('div', {class:'arch clamp3', style:'font-size:3rem;margin:1.2rem 0 .4rem'}, words(nm, 4).map(w => { if (w.classList) w.firstChild.classList.add('grad'); return w; })) :
-        h('div', null, x.fill(h('span', {class:'huge grad slam', i:4, style:'line-height:.94'}, lines[0]), lines.length > 1 ? 12.5 : 13.5)),
-      lines[1] && !long ? h('div', {style:'margin-top:-.2rem'}, x.fill(h('span', {class:'huge out r', i:7, style:'line-height:.94'}, lines[1]), 11)) : null,
-      q.emoji ? h('div', {class:'stk round qmedal', style:'right:-.8rem;top:' + (long ? -8.8 : -6.4) + 'rem;--rot:12deg;--sz:' + (long ? 7 : 8.4) + 'rem;--d:1.5s'}, h('span', null, q.emoji)) :
-        q.share ? h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.4rem;top:-8.6rem;--rot:12deg;--sz:10rem;--d:1.5s;font-size:.95rem'}, h('span', null, h('b', null, pct(q.share)), 'of your prompts')) : null),
+        h('div', null, x.fill(q1 = h('span', {class:'huge grad slam', i:4, style:'line-height:.94'}, lines[0]), lines.length > 1 ? 12.5 : 13.5)),
+      lines[1] && !long ? h('div', {style:'margin-top:-.2rem'}, x.fill(q2 = h('span', {class:'huge out r', i:7, style:'line-height:.94'}, lines[1]), 11)) : null,
+      q.emoji ? x.dodge(h('div', {class:'stk round qmedal', style:'right:-.8rem;top:' + (long ? -8.8 : -6.4) + 'rem;--rot:12deg;--sz:' + (long ? 7 : 8.4) + 'rem;--d:1.5s'}, h('span', null, q.emoji)), q1, q2, qh) :
+        q.share ? x.dodge(h('div', {class:'stk burst', 'data-decor':'', style:'right:-1.4rem;top:-8.6rem;--rot:12deg;--sz:10rem;--d:1.5s;font-size:.95rem'}, h('span', null, h('b', null, pct(q.share)), 'of your prompts')), q1, q2, qh) : null),
     q.blurb ? h('div', {class:'ser r clamp2', i:9, style:'margin-top:1.2rem;font-size:2.7rem;line-height:1.06;padding-bottom:.1em;color:var(--a1)'}, q.blurb) : null,
     h('div', {class:'p l r', i:11, style:'margin-top:1.3rem'}, b(fmtInt(q.prompts) + ' ' + plural(q.prompts, 'prompt')), q.days ? [' across ', b(fmtInt(q.days) + ' ' + plural(q.days, 'day')), '.'] : '.'),
     q.share ? h('div', {class:'r', i:13, style:'margin-top:1.4rem'},
@@ -866,7 +874,7 @@ slide({id:'holes', mood:M.holes, trans:'drop', dur:11000, when:() => holes.lengt
   };
   const extra = [deep.days ? deep.days + ' ' + plural(deep.days, 'day') : null, deep.start ? 'from ' + deep.start : null, deep.tools ? fmtInt(deep.tools) + ' tool calls' : null].filter(Boolean).join(' · ');
   const di = 4 + up.length * 3;
-  x.decor(spark('right:9%;top:13%;--sz:2.6rem;--col:var(--a3);--t:3.6s'));
+  x.decor(spark('right:8%;top:20.5%;--sz:2.6rem;--col:var(--a3);--t:3.6s'));
   kids(c,
     kick('rabbit holes'),
     h('div', {class:'h', style:'margin-top:1.6rem'}, words(n > 1 ? 'You fell down' : 'You fell down a', 1), ' ', h('em', null, words(n > 1 ? n + ' rabbit holes.' : 'rabbit hole.', 5))),
@@ -886,7 +894,7 @@ slide({id:'holes', mood:M.holes, trans:'drop', dur:11000, when:() => holes.lengt
 const sideQ = pos(WK.side_quests) ? Math.round(WK.side_quests) : null, perDay = pos(WK.threads_per_day) ? WK.threads_per_day : null;
 const maxDay = obj(WK.max_threads_day), maxThreads = pos(maxDay.threads) ? Math.round(maxDay.threads) : null;
 const longT = obj(WK.longest_thread), longDays = pos(longT.days) && longT.days >= 2 ? Math.round(longT.days) : null;
-slide({id:'style', mood:M.style, trans:'iris', dur:9000, when:() => [sideQ, perDay, maxThreads, longDays].filter(v => v != null).length >= 2, render(c, x){
+slide({id:'style', mood:M.style, trans:'push', dur:9000, when:() => [sideQ, perDay, maxThreads, longDays].filter(v => v != null).length >= 2, render(c, x){
   const threads = pos(WK.threads) ? Math.round(WK.threads) : null, md = dateShort(maxDay.date);
   const lq = P ? str(longT.started_with) : null, ln = P ? str(longT.name) : null;
   const juggler = maxThreads != null && maxThreads >= 8;
@@ -960,7 +968,7 @@ slide({id:'tokens', mood:M.tokens, trans:'zoom', when:() => pos(T.tokens_total) 
 }});
 
 /* 15. models */
-slide({id:'models', mood:M.models, trans:'wipe', when:() => models.length >= 1, render(c, x){
+slide({id:'models', mood:M.models, trans:'push', when:() => models.length >= 1, render(c, x){
   const list = models.slice(0, 5), tot = sum(models.map(p => p[1]));
   const cols = ['var(--a1)', 'var(--a2)', 'var(--a3)', '#FF8A00', 'color-mix(in srgb,var(--fg) 45%,transparent)'];
   const topShare = list[0][1] / tot * 100;
@@ -1024,7 +1032,7 @@ slide({id:'built', mood:M.built, trans:'drop', when:() => pos(T.lines_added) || 
 
 /* 17. archetype */
 const archName = str(AR.name);
-slide({id:'archetype', mood:M.arch, trans:'iris', dur:11000, when:() => !!archName, render(c, x){
+slide({id:'archetype', mood:M.arch, trans:'push', dur:11000, when:() => !!archName, render(c, x){
   c.classList.add('center');
   const traits = (Array.isArray(AR.traits) ? AR.traits : []).map(str).filter(Boolean).slice(0, 3);
   const decoys = ['The Night Owl', 'The Bash Whisperer', 'The Delegator', 'The Polite One', 'The Speedrunner', 'The Architect', 'The Tinkerer', 'The Ultrathinker', '. . .'];
@@ -1118,9 +1126,10 @@ function drawCard(cv){
   g.textAlign = 'right'; g.fillStyle = '#F6F2FF'; g.font = '800 54px ' + DISP; ls(-2); g.fillText('CLAUDE CODE', W - X, y); const cw = g.measureText('CLAUDE CODE').width; ls(0);
   g.fillStyle = CY; g.font = 'italic 400 84px ' + SERIF; g.fillText('with', W - X - cw - 22, y); g.textAlign = 'left';
   // sticker
-  g.save(); g.translate(W - X - 70, 268); g.rotate(.24); g.fillStyle = LIME; burst(0, 0, 132, 13); g.fill();
-  g.fillStyle = DARK; g.textAlign = 'center'; g.font = '800 22px ' + DISP; g.fillText('IT’S', 0, -40); g.fillText('SEASON', 0, 58);
-  g.font = '400 62px ' + NUM; g.fillText('WRAPPED', 0, 26); g.restore(); g.textAlign = 'left';
+  /* Sits in the space kept free right of the name, clear of the year below. */
+  g.save(); g.translate(W - X - 60, 196); g.rotate(.24); g.fillStyle = LIME; burst(0, 0, 116, 13); g.fill();
+  g.fillStyle = DARK; g.textAlign = 'center'; g.font = '800 20px ' + DISP; g.fillText('IT’S', 0, -36); g.fillText('SEASON', 0, 52);
+  g.font = '400 54px ' + NUM; g.fillText('WRAPPED', 0, 22); g.restore(); g.textAlign = 'left';
   // archetype
   y += 52;
   if (archName){
@@ -1215,17 +1224,18 @@ function confetti(cv, colors, startMs){
     return {a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - .55, w: .7 + rnd() * .9, hh: .35 + rnd() * .5, col: colors[Math.floor(rnd() * colors.length)], rot: rnd() * 6, vr: (rnd() - .5) * 12, round: rnd() < .25}; });
   let sized = false;
   return (t, isStatic) => {
-    const tt = isStatic ? .42 : (t - startMs) / 1000;
+    if (isStatic) return; /* the still version shows the calm end state */
+    const tt = (t - startMs) / 1000;
     if (!sized){ const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; cv.width = r.width * d; cv.height = r.height * d; sized = true; }
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, u = W / 43;
     g.clearRect(0, 0, W, H);
-    if (tt < 0 || tt > 6) return;
+    if (tt < 0 || tt > 3.3) return;
     const ox = W / 2, oy = H * .3;
     for (const p of parts){
       const drag = 1 - Math.exp(-tt * 1.6);
       const px = ox + p.vx * drag * 30 * u, py = oy + p.vy * drag * 30 * u + 9 * u * tt * tt * (.6 + p.w * .3);
       if (py > H + 40) continue;
-      g.save(); g.translate(px, py); g.rotate(p.rot + p.vr * tt); g.globalAlpha = Math.max(0, Math.min(1, 4.5 - tt)) * .95; g.fillStyle = p.col;
+      g.save(); g.translate(px, py); g.rotate(p.rot + p.vr * tt); g.globalAlpha = Math.max(0, Math.min(1, (3.2 - tt) / 1.2)) * .9; g.fillStyle = p.col;
       if (p.round){ g.beginPath(); g.arc(0, 0, p.hh * u * .7, 0, 7); g.fill(); } else g.fillRect(-p.w * u / 2, -p.hh * u * Math.abs(Math.cos(tt * 5 + p.rot)) / 2, p.w * u, p.hh * u * Math.abs(Math.cos(tt * 5 + p.rot)) + 1);
       g.restore();
     }
@@ -1242,6 +1252,64 @@ if (STATIC || REDUCED) document.documentElement.classList.add('static');
 if (year) document.title = 'Claude Code Wrapped ' + year;
 
 let cur = -1, t = 0, last = 0, ticks = [], held = false, userPaused = false, lastTap = null;
+let lastGo = -1e9, bdk = 1;
+const TRANS_MS = 720, REVERSE = {push:'pull', pull:'push', up:'drop', drop:'up', zoom:'zoom'};
+const BDL = [...document.querySelectorAll('#backdrop .bdl')];
+/* Tight ink box of a one-line text element, in layout px relative to box (transforms ignored,
+   so it works while reveal animations sit on their first frame). */
+let inkG = null;
+function offsetIn(el, box){ let l = 0, tp = 0, e = el; while (e && e !== box){ l += e.offsetLeft; tp += e.offsetTop; e = e.offsetParent; } return e === box ? [l, tp] : null; }
+function inkBox(el, box){
+  const tx = el.textContent || el.dataset.t; if (!tx || !tx.trim()) return null;
+  /* Headlines built from word spans (.w) mix fonts and wrap: use the union of the word boxes. */
+  const ws = el.querySelectorAll('.w');
+  if (ws.length){
+    let u = null;
+    ws.forEach(w => { const o = offsetIn(w, box); if (!o) return; const k = {l: o[0], t: o[1], r: o[0] + w.offsetWidth, b: o[1] + w.offsetHeight};
+      u = u ? {l: Math.min(u.l, k.l), t: Math.min(u.t, k.t), r: Math.max(u.r, k.r), b: Math.max(u.b, k.b)} : k; });
+    return u;
+  }
+  const cs = getComputedStyle(el);
+  inkG = inkG || document.createElement('canvas').getContext('2d');
+  inkG.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  try { inkG.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing; } catch (e) {}
+  const m = inkG.measureText(cs.textTransform === 'uppercase' ? tx.toUpperCase() : tx);
+  const pr = document.createElement('span'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  el.appendChild(pr); const at = offsetIn(pr, box); pr.remove();
+  const o = offsetIn(el, box); if (!at || !o) return null;
+  return {l: o[0] - m.actualBoundingBoxLeft, r: o[0] + m.actualBoundingBoxRight, t: at[1] - m.actualBoundingBoxAscent, b: at[1] + m.actualBoundingBoxDescent};
+}
+function dodge(s, targets){
+  const box = s.offsetParent, slide = s.closest('.slide'); if (!box || !slide) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), gap = .5 * rem;
+  const sp = offsetIn(box, slide) || [0, 0]; /* everything below is in slide coordinates */
+  /* Avoid the named targets plus every other bit of text on the slide. */
+  const all = new Set(targets), c = s.closest('.c');
+  if (c) c.querySelectorAll('*').forEach(e => { if (!s.contains(e) && !e.closest('[data-decor],.stk,.badge') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) all.add(e); });
+  const inks = [...all].map(e => {
+    const cs = getComputedStyle(e);
+    if (targets.includes(e) || (cs.whiteSpace === 'nowrap' && parseFloat(cs.fontSize) >= 40)) return inkBox(e, slide);
+    const o = offsetIn(e, slide); return o && e.offsetWidth ? {l: o[0], t: o[1], r: o[0] + e.offsetWidth, b: o[1] + e.offsetHeight} : null;
+  }).filter(Boolean);
+  let w = s.offsetWidth, hh = s.offsetHeight, inset = Math.min(w, hh) * .1;
+  const left = () => sp[0] + s.offsetLeft;
+  const hit = top => inks.some(k => left() + inset < k.r && left() + w - inset > k.l && sp[1] + top + inset < k.b + gap && sp[1] + top + hh - inset > k.t - gap);
+  const top0 = s.offsetTop; if (!hit(top0)) return;
+  /* Try the nearest clear spot above or below, within the slide; then a smaller sticker.
+     If nothing fits, hide it: every sticker repeats a number that is already on the slide. */
+  const fs = parseFloat(getComputedStyle(s).fontSize), w0 = w, h0 = hh;
+  for (const k of [1, .8, .66]){
+    if (k < 1){ w = w0 * k; hh = h0 * k; inset = Math.min(w, hh) * .1; s.style.width = w + 'px'; s.style.height = hh + 'px'; s.style.minWidth = '0'; s.style.padding = '0'; s.style.fontSize = (fs * k) + 'px'; }
+    const minTop = 7.6 * rem - sp[1], maxTop = slide.clientHeight - 2 * rem - hh - sp[1];
+    for (let d = 0; d < 30 * rem; d += rem / 2){
+      for (const top of d ? [top0 - d, top0 + d] : [top0]){
+        if (top < minTop || top > maxTop || hit(top)) continue;
+        s.style.top = (top / rem).toFixed(2) + 'rem'; s.style.bottom = 'auto'; return;
+      }
+    }
+  }
+  s.style.display = 'none';
+}
 const DEFAULT_DUR = 7500;
 const isPaused = () => held || userPaused || document.hidden;
 
@@ -1270,7 +1338,8 @@ function go(i){
   i = Math.max(0, Math.min(N - 1, i));
   const def = ACTIVE[i], m = def.mood;
   const dark = isDark(m);
-  const el = h('section', {class:'slide t-' + (cur < 0 ? 'none' : def.trans || 'zoom'), 'data-id': def.id, 'aria-roledescription':'slide', 'aria-label': (i + 1) + ' of ' + N,
+  const isBack = cur >= 0 && i < cur, tr = cur < 0 ? 'none' : isBack ? (REVERSE[ACTIVE[cur].trans] || 'zoom') : (def.trans || 'zoom'); /* back plays the way you came in, reversed */
+  const el = h('section', {class:'slide t-' + tr, 'data-id': def.id, 'aria-roledescription':'slide', 'aria-label': (i + 1) + ' of ' + N,
     style:'--bg:' + m.bg + ';--fg:' + m.fg + ';--a1:' + m.a1 + ';--a2:' + m.a2 + ';--a3:' + m.a3 + ';--sb:' + (dark ? m.a1 : m.fg) + ';--sf:' + (dark ? INK : m.bg)});
   if (lastTap){ el.style.setProperty('--tx', lastTap[0] + '%'); el.style.setProperty('--ty', lastTap[1] + '%'); }
   const bg = h('div', {class:'bgl', 'aria-hidden':'true'}, MESH[i % MESH.length].map((q, k) => h('div', {class:'blob', style:'--c:' + m.mesh[k][0] + ';--o:' + m.mesh[k][1] + ';left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;--dx:' + q[3] + 'rem;--dy:' + q[4] + 'rem;--t:' + q[5] + 's;--sc:' + (1.1 + (k % 3) * .12)})), h('div', {class:'sheen'}), h('div', {class:'grain'}));
@@ -1278,7 +1347,9 @@ function go(i){
   const c = h('div', {class:'c'});
   el.appendChild(bg); el.appendChild(dl); el.appendChild(c);
   slideNo = i + 1;
-  const x = {fits: [], fills: [], counts: [], ticks: [],
+  const x = {fits: [], fills: [], counts: [], ticks: [], dodges: [],
+    /** After layout, move sticker s off the ink of the targets (big numbers, headlines). */
+    dodge(s, ...targets){ if (s) this.dodges.push([s, targets.filter(Boolean)]); return s; },
     tick(fn){ this.ticks.push(fn); },
     fit(e){ this.fits.push(e); return e; },
     /** Grow or shrink e so it spans the content width. capRem limits the font size. */
@@ -1289,10 +1360,13 @@ function go(i){
   const old = [...deck.children];
   old.slice(0, -1).forEach(e => e.remove());
   const prev = old[old.length - 1];
+  const prevEntering = prev && performance.now() - lastGo < TRANS_MS;
+  lastGo = performance.now();
   deck.appendChild(el);
   try { def.render(c, x); } catch (err) { console.error('slide ' + def.id + ' failed', err); }
   x.fits.forEach(fitText);
   x.fills.forEach(q => fillText(q[0], q[1], q[2]));
+  x.dodges.forEach(q => dodge(q[0], q[1]));
   live.textContent = c.innerText.replace(/\s+/g, ' ').trim().slice(0, 600);
   const animate = !REDUCED;
   x.counts.forEach(q => {
@@ -1300,11 +1374,23 @@ function go(i){
     q.e.textContent = q.fmt(0);
     x.ticks.push(tm => { const p = Math.max(0, Math.min(1, (tm - q.delay) / q.dur)); const tx = p >= 1 ? q.fin : q.fmt(q.v * (1 - Math.pow(1 - p, 4))); if (q.e.textContent !== tx) q.e.textContent = tx; });
   });
-  if (prev){ if (animate){ prev.classList.add('leave'); setTimeout(() => prev.remove(), 850); } else prev.remove(); }
+  if (prev){
+    if (animate && tr !== 'none'){
+      /* A slide that is still sliding in keeps its own motion and is simply covered; swapping its
+         animation mid-flight made it jump. Otherwise it moves away with the new slide. */
+      if (!prevEntering) prev.classList.add('leave-' + tr);
+      const done = () => prev.remove();
+      el.addEventListener('animationend', ev => { if (ev.target === el) done(); }, {once: false});
+      setTimeout(done, TRANS_MS + 250);
+    } else prev.remove();
+  }
   cur = i; t = 0; ticks = x.ticks;
   ticks.forEach(f => f(REDUCED ? 1e9 : 0, REDUCED));
   phone.style.setProperty('--chrome', m.fg); phone.style.setProperty('--chrome-bg', m.bg);
-  document.body.style.setProperty('--bd1', m.mesh[0][0]); document.body.style.setProperty('--bd2', m.mesh[1][0]); document.body.style.setProperty('--bd3', m.mesh[2][0]);
+  /* Desktop backdrop: cross-fade two layers (opacity is cheap; animating the colours repainted the window). */
+  const bd = BDL[bdk = 1 - bdk];
+  bd.style.setProperty('--bd1', m.mesh[0][0]); bd.style.setProperty('--bd2', m.mesh[1][0]); bd.style.setProperty('--bd3', m.mesh[2][0]);
+  bd.classList.add('on'); BDL[1 - bdk].classList.remove('on');
   fills.forEach((f, k) => f.style.transform = 'scaleX(' + (k < i ? 1 : 0) + ')');
   if (STATIC) fills[i].style.transform = 'scaleX(1)';
 }
@@ -1360,7 +1446,7 @@ layout();
 let booted = false;
 function boot(){
   if (booted) return; booted = true;
-  window.__wrapped = {go, count: N, ids: ACTIVE.map(d => d.id), cardDataURL, share: SHARE, get index(){ return cur; }};
+  window.__wrapped = {go, count: N, ids: ACTIVE.map(d => d.id), cardDataURL, share: SHARE, get index(){ return cur; }, ink: (el, box) => inkBox(el, box), offsetIn};
   go(0);
   requestAnimationFrame(frame);
 }

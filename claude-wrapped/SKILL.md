@@ -74,6 +74,10 @@ Steps you can run on their own:
 
 `assets/template.html` is generated. Do not edit it by hand.
 
-1. Edit `assets/src/template.src.html` (markup and script) or `assets/src/style.css`.
+1. Edit `assets/src/template.src.html` (markup and script) or `assets/src/style.css`. All CSS lives in `style.css`: `embed.py` replaces the `<style>` block in the source file.
 2. Run `python3 scripts/embed.py`. It rebuilds the template and embeds the fonts in `assets/fonts/` (all SIL OFL 1.1).
-3. Check it: `node scripts/shoot.mjs <page.html> <outdir>` should print `OK: 18 slides, no problems.` (fewer when some data is missing)
+3. Check it: `node scripts/shoot.mjs <page.html> <outdir>` should print `OK: 18 slides, no problems.` (fewer when some data is missing). It also fails when a sticker sits on text.
+
+Two rules keep it smooth and tidy:
+- Slide transitions animate only `transform` and `opacity`. Clip-path wipes, blend modes and animated background colours dropped frames.
+- Wrap every sticker that sits near text in `x.dodge(sticker, ...targets)`. After layout it moves the sticker to the nearest clear spot, shrinks it, or hides it. Numbers differ for every user, so fixed positions overlap for someone.
