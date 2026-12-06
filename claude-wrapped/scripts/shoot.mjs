@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Screenshot every slide of a built wrapped.html at phone size, and check it.
 //
-//   node shoot.mjs wrapped.html outdir [--only 3,5] [--scale 2] [--forbid word,word]
+//   node shoot.mjs wrapped.html outdir [--only 3,5] [--scale 2] [--size 430x932] [--forbid word,word]
 //
 // Writes slide-01.png ... and card.png (the download card) into outdir.
 // Exits non-zero on console errors, page errors, placeholder text
-// ("undefined", "NaN", ...), text that runs outside the 430x932 frame,
+// ("undefined", "NaN", ...), text that runs outside the frame (430x932 unless --size),
 // a sticker sitting on text, or any --forbid word found in the page source (use it to check --share output).
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -38,6 +38,7 @@ const flag = (name, fallback) => {
 };
 const only = flag('--only', '');
 const scale = Number(flag('--scale', '2'));
+const size = flag('--size', '430x932');
 const forbid = flag('--forbid', '').split(',').map(s => s.trim()).filter(Boolean);
 const [htmlPath, outDir = 'shots'] = args;
 if (!htmlPath) {
@@ -47,7 +48,7 @@ if (!htmlPath) {
 const onlySet = new Set(only.split(',').map(Number).filter(Boolean));
 fs.mkdirSync(outDir, { recursive: true });
 
-const W = 430, H = 932;
+const [W, H] = size.split('x').map(Number);
 const problems = [];
 
 const source = fs.readFileSync(htmlPath, 'utf8');
@@ -97,6 +98,13 @@ for (let i = 0; i < count; i++) {
       if (r.left < -1 || r.right > w + 1 || r.top < -1 || r.bottom > h + 1) {
         out.overflow.push(`${el.tagName.toLowerCase()}.${el.className && el.className.baseVal === undefined ? el.className : ''} "${(el.textContent || '').trim().slice(0, 40)}" [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`);
       }
+    }
+    // The peak-hour label must sit inside the clock's inner ring (the first circle in its svg).
+    const lab = slide.querySelector('.clock .mid b');
+    if (lab){
+      const ck = slide.querySelector('.clock').getBoundingClientRect(), r = ck.width * Number(slide.querySelector('.clock svg circle').getAttribute('r')) / 300, cx = ck.left + ck.width / 2, cy = ck.top + ck.height / 2;
+      const lr = lab.getBoundingClientRect(), far = Math.max(...[[lr.left, lr.top], [lr.right, lr.top], [lr.left, lr.bottom], [lr.right, lr.bottom]].map(([px, py]) => Math.hypot(px - cx, py - cy)));
+      if (far > r) out.overflow.push(`clock label "${lab.textContent}" pokes out of the inner ring (${Math.round(far)} > ${Math.round(r)}px)`);
     }
     // Stickers (.stk, .badge) must not sit on text. Big one-line type is measured by its ink,
     // other text by its line boxes; the sticker box is shrunk a little for its round or tilted shape.

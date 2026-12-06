@@ -41,19 +41,30 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
 #bars{display:flex;gap:.4rem}
 .seg{flex:1;height:.35rem;border-radius:1rem;overflow:hidden;position:relative}
 .seg::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.28}
-.seg i{position:absolute;inset:0;background:currentColor;border-radius:1rem;transform:scaleX(0);transform-origin:left}
+.seg i{position:absolute;inset:0;background:currentColor;border-radius:1rem;transform:scaleX(0);transform-origin:left;will-change:transform}
+@keyframes segfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #brand{display:flex;align-items:center;gap:.8rem;margin-top:1.2rem;font:700 1.1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 #brand .mark{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:currentColor}
 #brand .mark b{font:800 1.1rem/1 var(--mono);letter-spacing:-.05em;color:var(--chrome-bg,#06041A);transition:color .5s}
 #brand .nm{opacity:.9}
-#pp{margin-left:auto;pointer-events:auto;width:3.4rem;height:3.4rem;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.85}
+#nx{margin-left:auto;font:700 1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:0;transform:translateX(.6rem);transition:opacity .6s ease,transform .6s var(--ease)}
+.ready #nx{opacity:.8;transform:none}
+#pp{margin-left:1rem;pointer-events:auto;height:2.6rem;padding:0 1rem;border:.12rem solid currentColor;border-radius:10rem;background:transparent;color:inherit;cursor:pointer;font:700 1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.55;transition:opacity .3s,background-color .3s,color .3s}
 #pp:focus-visible,.btn:focus-visible{outline:.2rem solid currentColor;outline-offset:.2rem}
-#pp svg{width:1.5rem;height:1.5rem;fill:currentColor}
-#pp .play{display:none} .userpaused #pp .play{display:block} .userpaused #pp .pause{display:none}
+.auto #pp{opacity:1;background:var(--chrome);border-color:var(--chrome);color:var(--chrome-bg,#06041A)}
 
 /* slide shell: mesh gradient + grain + decor layer + content */
 .slide{position:absolute;inset:0;background:var(--bg);color:var(--fg);overflow:hidden;will-change:transform,opacity}
 .bgl,.dl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* Once a slide has played out, its whole mesh drifts slowly (one composited layer), and the blobs
+   inside it start their own drift. Both start from rest, so the change is seamless. */
+.bgl{inset:-14%;overflow:visible;will-change:transform;animation:flow 28s ease-in-out infinite alternate;animation-play-state:paused}
+@keyframes flow{0%{transform:none}50%{transform:translate3d(-4%,3%,0) rotate(7deg) scale(1.06)}100%{transform:translate3d(3%,-3%,0) rotate(-5deg) scale(1.1)}}
+.slide .blob{animation-play-state:paused}
+.slide.settled .bgl,.slide.settled .blob{animation-play-state:running}
+/* A slide built ahead of time: laid out, measured and transparent behind the current one. Its
+   animations are held at frame 0 by script (pause()), so showing it restyles one element only. */
+.slide.pre{opacity:0;z-index:-1}
 .blob{position:absolute;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--c) 0%,color-mix(in srgb,var(--c) 62%,transparent) 42%,transparent 100%);opacity:var(--o,.8);will-change:transform;animation:drift var(--t,16s) ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(var(--dx,3rem),var(--dy,-4rem)) scale(var(--sc,1.2)) rotate(40deg)}}
 .grain{position:absolute;inset:0;opacity:.11;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
@@ -298,7 +309,7 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
 .btn svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* pause, static, reduced motion */
-.paused .slide *,.paused .slide{animation-play-state:paused!important}
+.paused .slide *,.paused .slide,.paused #bars i{animation-play-state:paused!important}
 .static *,.static *::before,.static *::after{animation:none!important;transition:none!important}
 .static .drum{display:none}
 .static .track .run{stroke-dashoffset:0}
@@ -382,7 +393,7 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
   <header id="chrome">
     <div id="bars" aria-hidden="true"></div>
     <div id="brand"><span class="mark" aria-hidden="true"><b>&gt;_</b></span><span class="nm">Claude Code Wrapped</span>
-      <button id="pp" type="button" aria-label="Pause or play"><svg class="pause" viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z"/></svg></button>
+      <span id="nx" aria-hidden="true">tap for next</span><button id="pp" type="button" aria-label="Auto-play" aria-pressed="false">auto</button>
     </div>
   </header>
   <div id="live" class="sr" aria-live="polite"></div>
@@ -643,13 +654,14 @@ function compactBig(n){ return n >= 1e6 ? compact(n) : fmtInt(n); }
 
 /* 3. rhythm */
 slide({id:'rhythm', mood:M.rhythm, trans:'up', when:() => hoursOK, render(c, x){
-  const mx = Math.max(...hours), C = 150, R0 = 52, L = 76;
+  /* R0 is the inner radius of the hour bars; the peak-hour label must fit inside R0 - 10. */
+  const mx = Math.max(...hours), C = 150, R0 = 66, L = 64;
   const svg = s('svg', {viewBox:'0 0 300 300', role:'img', 'aria-label':'Prompts by hour of day'});
-  svg.appendChild(s('circle', {cx:C, cy:C, r:R0 - 9, fill:'none', stroke:'currentColor', 'stroke-opacity':.14, 'stroke-width':1}));
+  svg.appendChild(s('circle', {cx:C, cy:C, r:R0 - 10, fill:'none', stroke:'currentColor', 'stroke-opacity':.14, 'stroke-width':1}));
   svg.appendChild(s('circle', {cx:C, cy:C, r:R0 + L + 5, fill:'none', stroke:'currentColor', 'stroke-opacity':.3, 'stroke-width':1.2, 'stroke-dasharray':'1 5.89', 'stroke-linecap':'round'}));
   // night arc, 10 PM to 5 AM (matches scan.py night_owl_pct)
   const arc = (h0, h1, r) => { const p = a => [C + r * Math.sin(a), C - r * Math.cos(a)]; const [x0, y0] = p(h0 / 24 * 2 * Math.PI), [x1, y1] = p(h1 / 24 * 2 * Math.PI); return 'M' + x0 + ' ' + y0 + 'A' + r + ' ' + r + ' 0 0 1 ' + x1 + ' ' + y1; };
-  svg.appendChild(s('path', {class:'spin', d: arc(22, 29, R0 - 9), fill:'none', stroke:'var(--a2)', 'stroke-width':3.5, 'stroke-linecap':'round'}));
+  svg.appendChild(s('path', {class:'spin', d: arc(22, 29, R0 - 10), fill:'none', stroke:'var(--a2)', 'stroke-width':3.5, 'stroke-linecap':'round'}));
   for (let k = 0; k < 24; k++){
     const v = Math.pow(hours[k] / mx, .7), len = 7 + v * (L - 7), isPeak = k === peakHour;
     svg.appendChild(s('g', {transform:'rotate(' + (k * 15) + ' ' + C + ' ' + C + ')'},
@@ -668,14 +680,21 @@ slide({id:'rhythm', mood:M.rhythm, trans:'up', when:() => hoursOK, render(c, x){
   const owlLine = owl == null ? null : owl >= 25 ? ['', pct(owl), ' of your prompts came after dark. Certified night owl.'] : owl >= 8 ? ['', pct(owl), ' after dark. A part-time owl.'] :
     owl > 0 ? ['Only ', pct(owl), ' after dark. You actually sleep. Respect.'] : ['', 'Zero', ' late-night prompts. You actually sleep. Respect.'];
   const tz = P ? str(RH.tz) : null;
+  const lab = ph != null ? h('b', {class:'pop', i:12}, hour12(ph)) : null;
+  const mid = lab ? h('div', {class:'mid'}, lab, h('span', {class:'fade', i:14}, 'peak hour')) : null;
+  /* Size the label from the measured ring: its box must fit inside the inner circle with a margin. */
+  if (lab) x.after(() => {
+    const d = mid.parentNode.offsetWidth * 2 * (R0 - 10) / 300, w = lab.offsetWidth, hh = lab.offsetHeight + lab.nextSibling.offsetHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const k = Math.min(1, (d * .8) / Math.hypot(w, hh));
+    if (k < 1) lab.style.fontSize = (parseFloat(getComputedStyle(lab).fontSize) * k / rem).toFixed(3) + 'rem';
+  });
   if (ph != null) x.decor(echo(hour12(ph).replace(' ', ''), '--fs:34rem;right:-5rem;bottom:-5rem;--rot:-90deg;transform-origin:100% 100%;--o:.12'));
   x.decor(spark('right:8%;top:17%;--sz:3rem'), spark('left:6%;top:63%;--sz:2rem;--col:var(--a2);--t:4s'));
   kids(c,
     kick('your rhythm'),
     h('div', {class:'h', style:'margin-top:1.6rem'}, words('Your Claude', 1), ' ', h('em', null, words('o’clock', 3))),
     h('div', {class:'sp'}),
-    h('div', {class:'clock fade', i:2}, svg,
-      ph != null ? h('div', {class:'mid'}, h('b', {class:'pop', i:12}, hour12(ph)), h('span', {class:'fade', i:14}, 'peak hour')) : null),
+    h('div', {class:'clock fade', i:2}, svg, mid),
     h('div', {class:'sp'}),
     mood ? h('div', {class:'h s r', i:14}, mood) : null,
     owlLine ? h('div', {class:'p r', i:16, style:'margin-top:1.1rem'}, owlLine[0], b(owlLine[1]), owlLine[2]) : null,
@@ -1429,7 +1448,8 @@ function dodge(s, targets){
   s.style.display = 'none';
 }
 const DEFAULT_DUR = 7500;
-const isPaused = () => held || userPaused || document.hidden;
+const isPaused = () => held || document.hidden;
+let auto = qs.has('auto');
 
 function layout(){
   const vw = window.innerWidth, vh = window.innerHeight, full = vw <= 540;
@@ -1452,36 +1472,32 @@ function fillText(el, capRem, after){
   el.style.fontSize = fs.toFixed(3) + 'rem';
   if (after) after(fs);
 }
-function go(i){
-  i = Math.max(0, Math.min(N - 1, i));
+/* Build slide i into the deck, hidden and with its animations held at frame 0. Building does all the
+   measuring (fit, fill, dodge) so a tap only has to start animations. The next slide is built while
+   you read the current one, which keeps the main thread free during transitions. */
+function build(i){
   const def = ACTIVE[i], m = def.mood;
   const dark = isDark(m);
-  const isBack = cur >= 0 && i < cur, tr = cur < 0 ? 'none' : isBack ? (REVERSE[ACTIVE[cur].trans] || 'zoom') : (def.trans || 'zoom'); /* back plays the way you came in, reversed */
-  const el = h('section', {class:'slide t-' + tr, 'data-id': def.id, 'aria-roledescription':'slide', 'aria-label': (i + 1) + ' of ' + N,
+  const el = h('section', {class:'slide pre', 'data-id': def.id, 'aria-roledescription':'slide', 'aria-label': (i + 1) + ' of ' + N,
     style:'--bg:' + m.bg + ';--fg:' + m.fg + ';--a1:' + m.a1 + ';--a2:' + m.a2 + ';--a3:' + m.a3 + ';--sb:' + (dark ? m.a1 : m.fg) + ';--sf:' + (dark ? INK : m.bg)});
-  if (lastTap){ el.style.setProperty('--tx', lastTap[0] + '%'); el.style.setProperty('--ty', lastTap[1] + '%'); }
-  const bg = h('div', {class:'bgl', 'aria-hidden':'true'}, MESH[i % MESH.length].map((q, k) => h('div', {class:'blob', style:'--c:' + m.mesh[k][0] + ';--o:' + m.mesh[k][1] + ';left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;--dx:' + q[3] + 'rem;--dy:' + q[4] + 'rem;--t:' + q[5] + 's;--sc:' + (1.1 + (k % 3) * .12)})), h('div', {class:'sheen'}), h('div', {class:'grain'}));
+  const bg = h('div', {class:'bgl', 'aria-hidden':'true'}, MESH[i % MESH.length].map((q, k) => h('div', {class:'blob', style:'--c:' + m.mesh[k][0] + ';--o:' + m.mesh[k][1] + ';left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;--dx:' + q[3] + 'rem;--dy:' + q[4] + 'rem;--t:' + q[5] + 's;--sc:' + (1.1 + (k % 3) * .12)})), h('div', {class:'sheen'}));
   const dl = h('div', {class:'dl', 'aria-hidden':'true'});
   const c = h('div', {class:'c'});
-  el.appendChild(bg); el.appendChild(dl); el.appendChild(c);
+  el.appendChild(bg); el.appendChild(h('div', {class:'grain', 'aria-hidden':'true'})); el.appendChild(dl); el.appendChild(c);
   slideNo = i + 1;
-  const x = {fits: [], fills: [], counts: [], ticks: [], dodges: [],
+  const x = {fits: [], fills: [], counts: [], ticks: [], dodges: [], afters: [],
     /** After layout, move sticker s off the ink of the targets (big numbers, headlines). */
     dodge(s, ...targets){ if (s) this.dodges.push([s, targets.filter(Boolean)]); return s; },
+    /** Run fn once the slide is laid out and fitted. */
+    after(fn){ this.afters.push(fn); },
     tick(fn){ this.ticks.push(fn); },
     fit(e){ this.fits.push(e); return e; },
     /** Grow or shrink e so it spans the content width. capRem limits the font size. */
     fill(e, capRem, after){ this.fills.push([e, capRem, after]); return e; },
     decor(...nodes){ kids(dl, nodes); },
     count(v, fmt, o){ o = o || {}; const e = h('span', {class: o.cls || null, style: o.style || null, i: o.i}); e.textContent = fmt(v);
-      this.counts.push({e, v, fmt, fin: fmt(v), delay: o.delay != null ? o.delay : 350 + (o.i || 0) * 80, dur: o.dur || 1500}); return e; }};
-  const old = [...deck.children];
-  const prev = old[old.length - 1];
-  const prevEntering = prev && performance.now() - lastGo < TRANS_MS;
-  /* On a quick second tap the slide still sliding in covers only part of the frame, so keep the
-     one behind it until the new slide lands (at most 3 slides in the deck). */
-  old.slice(0, prevEntering ? -2 : -1).forEach(e => e.remove());
-  lastGo = performance.now();
+      /* Count-ups start as the slide lands: changing big text while the slide moves repaints every frame. */
+      this.counts.push({e, v, fmt, fin: fmt(v), delay: Math.max(TRANS_MS * .85, o.delay != null ? o.delay : 350 + (o.i || 0) * 80), dur: o.dur || 1500}); return e; }};
   deck.appendChild(el);
   try { def.render(c, x); } catch (err) { console.error('slide ' + def.id + ' failed', err); }
   x.fits.forEach(fitText);
@@ -1489,7 +1505,53 @@ function go(i){
   x.dodges.forEach(q => dodge(q[0], q[1]));
   const named = new Set(x.dodges.map(q => q[0]));
   c.querySelectorAll('.stk,.badge').forEach(st => { if (!named.has(st)) dodge(st, []); });
-  live.textContent = c.innerText.replace(/\s+/g, ' ').trim().slice(0, 600);
+  x.afters.forEach(fn => fn());
+  /* Sparkles are pure decoration: on small screens, hide any that land on text. */
+  const texts = [...c.querySelectorAll('*')].filter(e => !e.closest('[data-decor]') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+    .map(e => { const o = offsetIn(e, el); return o && e.offsetWidth ? [o[0], o[1], o[0] + e.offsetWidth, o[1] + e.offsetHeight] : null; }).filter(Boolean);
+  dl.querySelectorAll('.spark').forEach(sp => { const o = offsetIn(sp, el); if (!o) return; const r = [o[0], o[1], o[0] + sp.offsetWidth, o[1] + sp.offsetHeight];
+    if (texts.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1])) sp.style.display = 'none'; });
+  /* Ready = when the last one-off animation or count-up ends (looping ones are ignored). */
+  let ready = TRANS_MS;
+  for (const a of el.getAnimations({subtree: true})){
+    const tm = a.effect && a.effect.getComputedTiming(); if (tm && isFinite(tm.endTime)) ready = Math.max(ready, tm.endTime);
+  }
+  x.counts.forEach(q => { if (q.v >= 4) ready = Math.max(ready, q.delay + q.dur); });
+  if (def.ready) ready = Math.max(ready, def.ready);
+  hold(el, true);
+  return {i, el, c, x, ready: Math.min(ready, 7000), live: c.innerText.replace(/\s+/g, ' ').trim().slice(0, 600)};
+}
+/* Pause or play a slide's animations directly. The background drift (.bgl, .blob) is left to CSS,
+   which starts it when the slide settles. */
+const isBg = a => { const tg = a.effect && a.effect.target; return !!tg && tg.classList && (tg.classList.contains('blob') || tg.classList.contains('bgl')); };
+function hold(el, on){ for (const a of el.getAnimations({subtree: true})) if (!isBg(a)) on ? a.pause() : a.play(); }
+let pre = null, preTimer = 0;
+function dropPre(){ clearTimeout(preTimer); if (pre){ pre.el.remove(); pre = null; } }
+function prebuild(){
+  clearTimeout(preTimer);
+  if (STATIC || cur < 0 || cur >= N - 1 || (pre && pre.i === cur + 1)) return;
+  const run = () => { if (!pre && cur < N - 1) pre = build(cur + 1); };
+  preTimer = setTimeout(() => window.requestIdleCallback ? requestIdleCallback(run, {timeout: 1500}) : run(), 120);
+}
+function go(i){
+  i = Math.max(0, Math.min(N - 1, i));
+  if (i === cur) return;
+  const def = ACTIVE[i], m = def.mood;
+  const isBack = cur >= 0 && i < cur, tr = cur < 0 ? 'none' : isBack ? (REVERSE[ACTIVE[cur].trans] || 'zoom') : (def.trans || 'zoom'); /* back plays the way you came in, reversed */
+  let b = pre && pre.i === i ? pre : null; pre = null; clearTimeout(preTimer);
+  const old = [...deck.children].filter(e => !b || e !== b.el).filter(e => !e.classList.contains('pre') || (e.remove(), false));
+  const prev = old[old.length - 1];
+  const prevEntering = prev && performance.now() - lastGo < TRANS_MS;
+  /* On a quick second tap the slide still sliding in covers only part of the frame, so keep the
+     one behind it until the new slide lands (at most 3 slides in the deck). */
+  old.slice(0, prevEntering ? -2 : -1).forEach(e => e.remove());
+  lastGo = performance.now();
+  if (!b) b = build(i);
+  const el = b.el, x = b.x;
+  if (el !== deck.lastElementChild) deck.appendChild(el);
+  el.classList.remove('pre'); el.classList.add('t-' + tr);
+  hold(el, false);
+  live.textContent = b.live;
   const animate = !REDUCED;
   x.counts.forEach(q => {
     if (!animate || q.v < 4) return;
@@ -1502,32 +1564,61 @@ function go(i){
          animation mid-flight made it jump. Otherwise it moves away with the new slide. */
       if (!prevEntering) prev.classList.add('leave-' + tr);
       const done = () => prev.remove();
-      el.addEventListener('animationend', ev => { if (ev.target === el) done(); }, {once: false});
+      el.addEventListener('animationend', ev => { if (ev.target === el) done(); });
       setTimeout(done, TRANS_MS + 250);
     } else prev.remove();
   }
-  cur = i; t = 0; ticks = x.ticks;
+  cur = i; t = 0; ticks = x.ticks; readyAt = REDUCED ? 0 : b.ready; isReady = false;
+  phone.classList.remove('ready');
   ticks.forEach(f => f(REDUCED ? 1e9 : 0, REDUCED));
   phone.style.setProperty('--chrome', m.fg); phone.style.setProperty('--chrome-bg', m.bg);
   /* Desktop backdrop: cross-fade two layers (opacity is cheap; animating the colours repainted the window). */
   const bd = BDL[bdk = 1 - bdk];
   bd.style.setProperty('--bd1', m.mesh[0][0]); bd.style.setProperty('--bd2', m.mesh[1][0]); bd.style.setProperty('--bd3', m.mesh[2][0]);
   bd.classList.add('on'); BDL[1 - bdk].classList.remove('on');
-  fills.forEach((f, k) => f.style.transform = 'scaleX(' + (k < i ? 1 : 0) + ')');
-  if (STATIC) fills[i].style.transform = 'scaleX(1)';
+  /* Progress bars: past ones full, the current one fills by a CSS animation (no per-frame script). */
+  fills.forEach((f, k) => { f.style.animation = 'none'; f.style.transform = 'scaleX(' + (k < i ? 1 : 0) + ')'; });
+  if (!STATIC && !REDUCED){ void fills[i].offsetWidth; fills[i].style.animation = 'segfill ' + Math.max(1, readyAt) + 'ms linear forwards'; }
+  if (STATIC || REDUCED) setReady();
+  loop();
 }
+/* The slide has finished its entrance: fill its bar, show the tap hint, let the background drift,
+   and build the next slide in the background. */
+function setReady(){
+  if (isReady || cur < 0) return; isReady = true;
+  fills[cur].style.animation = 'none'; fills[cur].style.transform = 'scaleX(1)';
+  const el = deck.lastElementChild; if (el) el.classList.add('settled');
+  phone.classList.toggle('ready', cur < N - 1);
+  prebuild();
+}
+let readyAt = 0, isReady = false, looping = false;
+/* The frame loop only runs while script has work: count-ups, typing, confetti, the ready check and
+   auto-play. Once a slide has settled it stops, so the page does no main-thread work per frame and
+   the compositor alone runs the background drift. */
+function loop(){ if (!looping){ looping = true; last = 0; requestAnimationFrame(frame); } }
 function frame(now){
   const dt = Math.min(100, now - (last || now)); last = now;
-  document.documentElement.classList.toggle('paused', isPaused());
-  if (!isPaused() && !STATIC && cur >= 0){
+  const p = isPaused();
+  if (p !== wasPaused){
+    document.documentElement.classList.toggle('paused', p); wasPaused = p;
+    const el = deck.lastElementChild && deck.lastElementChild.classList.contains('pre') ? deck.lastElementChild.previousElementSibling : deck.lastElementChild;
+    if (el && cur >= 0) hold(el, p);
+  }
+  if (!p && !STATIC && cur >= 0){
     t += dt;
     if (!REDUCED) for (const f of ticks) f(t, false);
-    const def = ACTIVE[cur], d = def.dur === 0 ? 0 : (def.dur || DEFAULT_DUR);
-    if (d){ fills[cur].style.transform = 'scaleX(' + Math.min(1, t / d).toFixed(4) + ')'; if (t >= d && cur < N - 1) go(cur + 1); }
-    else fills[cur].style.transform = 'scaleX(1)';
+    if (!isReady && t >= readyAt) setReady();
+    /* Auto-play (the AUTO button) moves on after the slide's own time; otherwise wait for a tap. */
+    if (auto && isReady && cur < N - 1){
+      const def = ACTIVE[cur], d = def.dur === 0 ? 0 : (def.dur || DEFAULT_DUR);
+      if (d && t >= Math.max(d, readyAt + 1500)) go(cur + 1);
+    }
   }
-  requestAnimationFrame(frame);
+  const busy = !STATIC && (p || !isReady || t < readyAt + 3500 || (auto && cur < N - 1));
+  if (busy && !document.hidden) requestAnimationFrame(frame); else looping = false;
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+let wasPaused = null;
 const next = () => { if (cur < N - 1) go(cur + 1); };
 const back = () => go(cur > 0 ? cur - 1 : 0);
 
@@ -1535,11 +1626,11 @@ let downAt = 0, holdTimer = 0, downOK = false;
 phone.addEventListener('pointerdown', ev => {
   if (ev.target.closest('button,a')) { downOK = false; return; }
   downOK = true; downAt = performance.now();
-  clearTimeout(holdTimer); holdTimer = setTimeout(() => { held = true; }, 220);
+  clearTimeout(holdTimer); holdTimer = setTimeout(() => { held = true; loop(); }, 220);
 });
 const release = (ev, nav) => {
   clearTimeout(holdTimer);
-  const wasHeld = held; held = false;
+  const wasHeld = held; held = false; loop();
   if (!downOK) return; downOK = false;
   if (!nav || wasHeld) return;
   const r = phone.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
@@ -1550,7 +1641,10 @@ phone.addEventListener('pointerup', ev => release(ev, true));
 phone.addEventListener('pointercancel', ev => release(ev, false));
 phone.addEventListener('pointerleave', ev => release(ev, false));
 phone.addEventListener('contextmenu', ev => ev.preventDefault());
-document.getElementById('pp').addEventListener('click', ev => { ev.stopPropagation(); userPaused = !userPaused; document.documentElement.classList.toggle('userpaused', userPaused); });
+const ppBtn = document.getElementById('pp');
+function setAuto(v){ auto = v; loop(); document.documentElement.classList.toggle('auto', auto); ppBtn.setAttribute('aria-pressed', String(auto)); ppBtn.setAttribute('aria-label', auto ? 'Stop auto-play' : 'Auto-play'); }
+ppBtn.addEventListener('click', ev => { ev.stopPropagation(); setAuto(!auto); });
+setAuto(auto);
 window.addEventListener('keydown', ev => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const onBtn = ev.target && ev.target.closest && ev.target.closest('button');
@@ -1561,7 +1655,7 @@ window.addEventListener('keydown', ev => {
   else if (k === 'p' || k === 'P'){ document.getElementById('pp').click(); }
   else if (k === 'r' || k === 'R'){ go(0); }
 });
-window.addEventListener('resize', layout);
+window.addEventListener('resize', () => { layout(); dropPre(); });
 
 layout();
 /* Text is measured to fit, and the card is drawn on a canvas, so wait for the embedded fonts first. */
@@ -1570,7 +1664,6 @@ function boot(){
   if (booted) return; booted = true;
   window.__wrapped = {go, count: N, ids: ACTIVE.map(d => d.id), cardDataURL, share: SHARE, get index(){ return cur; }, ink: (el, box) => inkBox(el, box), offsetIn};
   go(0);
-  requestAnimationFrame(frame);
 }
 const FONTS = ['400 1em "Anton"', '800 1em "Unbounded"', '900 1em "Unbounded"', '700 1em "Unbounded"', 'italic 400 1em "Instrument Serif"', '500 1em "Space Grotesk"', '700 1em "Space Grotesk"', '500 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'];
 if (document.fonts && document.fonts.load){

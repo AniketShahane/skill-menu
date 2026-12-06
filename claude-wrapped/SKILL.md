@@ -11,7 +11,9 @@ description: >-
 
 # Claude Code Wrapped
 
-Your year with Claude Code, as a story you tap through.
+Your year with Claude Code, as a story you tap through. Each slide plays its animation, then waits:
+tap the right side (or press the right arrow) for the next one, the left side to go back, and hold to pause.
+The **AUTO** button moves on by itself; open the page with `?auto=1` to start with it on.
 
 ## Run it
 
@@ -29,7 +31,7 @@ Steps you can run on their own:
 |---|---|
 | Scan | `python3 scripts/scan.py -o stats.json [--tz Zone] [--name Alex] [--year 2026] [--digest digest.json] [--topics topics.json]` |
 | Build | `python3 scripts/build.py stats.json -o wrapped.html [--share]` |
-| Screenshots | `node scripts/shoot.mjs wrapped.html out-dir/` (needs the `playwright` node package) |
+| Screenshots | `node scripts/shoot.mjs wrapped.html out-dir/ [--size 412x780]` (needs the `playwright` node package) |
 
 ## When Claude runs it for the user
 
@@ -78,6 +80,8 @@ Steps you can run on their own:
 2. Run `python3 scripts/embed.py`. It rebuilds the template and embeds the fonts in `assets/fonts/` (all SIL OFL 1.1).
 3. Check it: `node scripts/shoot.mjs <page.html> <outdir>` should print `OK: 18 slides, no problems.` (fewer when some data is missing). It also fails when a sticker sits on text.
 
-Two rules keep it smooth and tidy:
-- Slide transitions animate only `transform` and `opacity`. Clip-path wipes, blend modes and animated background colours dropped frames.
+Rules that keep it smooth and tidy:
+- Slide transitions animate only `transform` and `opacity`, so the compositor runs them even when script is busy. Clip-path wipes, blend modes and animated background colours dropped frames.
+- The next slide is built while the current one is read (`build()` then `go()`), and the frame loop stops once a slide settles. Keep heavy work out of `go()` and out of per-frame ticks.
+- Check at small phone sizes too: `--size 412x780` and `--size 360x640`. The page is laid out by height, so short screens are the tight case.
 - Wrap every sticker that sits near text in `x.dodge(sticker, ...targets)`. After layout it moves the sticker to the nearest clear spot, shrinks it, or hides it. Numbers differ for every user, so fixed positions overlap for someone.

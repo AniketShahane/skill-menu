@@ -32,19 +32,30 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
 #bars{display:flex;gap:.4rem}
 .seg{flex:1;height:.35rem;border-radius:1rem;overflow:hidden;position:relative}
 .seg::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.28}
-.seg i{position:absolute;inset:0;background:currentColor;border-radius:1rem;transform:scaleX(0);transform-origin:left}
+.seg i{position:absolute;inset:0;background:currentColor;border-radius:1rem;transform:scaleX(0);transform-origin:left;will-change:transform}
+@keyframes segfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #brand{display:flex;align-items:center;gap:.8rem;margin-top:1.2rem;font:700 1.1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 #brand .mark{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:currentColor}
 #brand .mark b{font:800 1.1rem/1 var(--mono);letter-spacing:-.05em;color:var(--chrome-bg,#06041A);transition:color .5s}
 #brand .nm{opacity:.9}
-#pp{margin-left:auto;pointer-events:auto;width:3.4rem;height:3.4rem;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.85}
+#nx{margin-left:auto;font:700 1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:0;transform:translateX(.6rem);transition:opacity .6s ease,transform .6s var(--ease)}
+.ready #nx{opacity:.8;transform:none}
+#pp{margin-left:1rem;pointer-events:auto;height:2.6rem;padding:0 1rem;border:.12rem solid currentColor;border-radius:10rem;background:transparent;color:inherit;cursor:pointer;font:700 1rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.55;transition:opacity .3s,background-color .3s,color .3s}
 #pp:focus-visible,.btn:focus-visible{outline:.2rem solid currentColor;outline-offset:.2rem}
-#pp svg{width:1.5rem;height:1.5rem;fill:currentColor}
-#pp .play{display:none} .userpaused #pp .play{display:block} .userpaused #pp .pause{display:none}
+.auto #pp{opacity:1;background:var(--chrome);border-color:var(--chrome);color:var(--chrome-bg,#06041A)}
 
 /* slide shell: mesh gradient + grain + decor layer + content */
 .slide{position:absolute;inset:0;background:var(--bg);color:var(--fg);overflow:hidden;will-change:transform,opacity}
 .bgl,.dl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* Once a slide has played out, its whole mesh drifts slowly (one composited layer), and the blobs
+   inside it start their own drift. Both start from rest, so the change is seamless. */
+.bgl{inset:-14%;overflow:visible;will-change:transform;animation:flow 28s ease-in-out infinite alternate;animation-play-state:paused}
+@keyframes flow{0%{transform:none}50%{transform:translate3d(-4%,3%,0) rotate(7deg) scale(1.06)}100%{transform:translate3d(3%,-3%,0) rotate(-5deg) scale(1.1)}}
+.slide .blob{animation-play-state:paused}
+.slide.settled .bgl,.slide.settled .blob{animation-play-state:running}
+/* A slide built ahead of time: laid out, measured and transparent behind the current one. Its
+   animations are held at frame 0 by script (pause()), so showing it restyles one element only. */
+.slide.pre{opacity:0;z-index:-1}
 .blob{position:absolute;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--c) 0%,color-mix(in srgb,var(--c) 62%,transparent) 42%,transparent 100%);opacity:var(--o,.8);will-change:transform;animation:drift var(--t,16s) ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(var(--dx,3rem),var(--dy,-4rem)) scale(var(--sc,1.2)) rotate(40deg)}}
 .grain{position:absolute;inset:0;opacity:.11;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
@@ -289,7 +300,7 @@ body.full #phone{width:100vw;height:100%;border-radius:0;box-shadow:none}
 .btn svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* pause, static, reduced motion */
-.paused .slide *,.paused .slide{animation-play-state:paused!important}
+.paused .slide *,.paused .slide,.paused #bars i{animation-play-state:paused!important}
 .static *,.static *::before,.static *::after{animation:none!important;transition:none!important}
 .static .drum{display:none}
 .static .track .run{stroke-dashoffset:0}
