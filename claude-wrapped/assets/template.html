@@ -1417,7 +1417,7 @@ function dodge(s, targets){
      If nothing fits, hide it: every sticker repeats a number that is already on the slide. */
   const fs = parseFloat(getComputedStyle(s).fontSize), w0 = w, h0 = hh;
   for (const k of [1, .8, .66]){
-    if (k < 1){ w = w0 * k; hh = h0 * k; inset = Math.min(w, hh) * .1; s.style.width = w + 'px'; s.style.height = hh + 'px'; s.style.minWidth = '0'; s.style.padding = '0'; s.style.fontSize = (fs * k) + 'px'; }
+    if (k < 1){ w = w0 * k; hh = h0 * k; inset = Math.min(w, hh) * .1; s.style.width = (w / rem).toFixed(2) + 'rem'; s.style.height = (hh / rem).toFixed(2) + 'rem'; s.style.minWidth = '0'; s.style.padding = '0'; s.style.fontSize = (fs * k / rem).toFixed(3) + 'rem'; }
     const minTop = 7.6 * rem - sp[1], maxTop = slide.clientHeight - 2 * rem - hh - sp[1];
     for (let d = 0; d < 30 * rem; d += rem / 2){
       for (const top of d ? [top0 - d, top0 + d] : [top0]){
@@ -1476,15 +1476,19 @@ function go(i){
     count(v, fmt, o){ o = o || {}; const e = h('span', {class: o.cls || null, style: o.style || null, i: o.i}); e.textContent = fmt(v);
       this.counts.push({e, v, fmt, fin: fmt(v), delay: o.delay != null ? o.delay : 350 + (o.i || 0) * 80, dur: o.dur || 1500}); return e; }};
   const old = [...deck.children];
-  old.slice(0, -1).forEach(e => e.remove());
   const prev = old[old.length - 1];
   const prevEntering = prev && performance.now() - lastGo < TRANS_MS;
+  /* On a quick second tap the slide still sliding in covers only part of the frame, so keep the
+     one behind it until the new slide lands (at most 3 slides in the deck). */
+  old.slice(0, prevEntering ? -2 : -1).forEach(e => e.remove());
   lastGo = performance.now();
   deck.appendChild(el);
   try { def.render(c, x); } catch (err) { console.error('slide ' + def.id + ' failed', err); }
   x.fits.forEach(fitText);
   x.fills.forEach(q => fillText(q[0], q[1], q[2]));
   x.dodges.forEach(q => dodge(q[0], q[1]));
+  const named = new Set(x.dodges.map(q => q[0]));
+  c.querySelectorAll('.stk,.badge').forEach(st => { if (!named.has(st)) dodge(st, []); });
   live.textContent = c.innerText.replace(/\s+/g, ' ').trim().slice(0, 600);
   const animate = !REDUCED;
   x.counts.forEach(q => {
