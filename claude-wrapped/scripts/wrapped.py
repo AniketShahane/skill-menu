@@ -4,12 +4,52 @@
   python3 wrapped.py [--out-dir ~/claude-wrapped] [--tz America/New_York] [--name Alex] [--claude-dir DIR] [--share] [--no-open]
 """
 import argparse
+import glob
 import os
+import socket
 import subprocess
 import sys
+import time
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def open_page(page):
+    """Open the page in the user's own browser.
+
+    Over VS Code Remote, $BROWSER sends links to the laptop's browser, which cannot read a
+    file:// path on the remote machine. So serve the folder on localhost (VS Code forwards the
+    port) and open that link. Background jobs can hold a stale VS Code socket, so try each one.
+    """
+    helper = os.environ.get("BROWSER", "")
+    if "vscode" not in helper:  # $BROWSER can be unset or "true"; look for the helper on disk
+        found = glob.glob(os.path.expanduser("~/.vscode-server/cli/servers/*/server/bin/helpers/browser.sh"))
+        helper = max(found, key=os.path.getmtime) if found else ""
+    socks = sorted(glob.glob(f"/run/user/{os.getuid()}/vscode-ipc-*.sock"),
+                   key=os.path.getmtime, reverse=True) if helper else []
+    if not helper or not socks:
+        webbrowser.open("file://" + page)
+        return
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1",
+                      "--directory", os.path.dirname(page)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(30):  # wait up to 3 s for the server
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.1).close()
+            break
+        except OSError:
+            time.sleep(0.1)
+    url = f"http://localhost:{port}/{os.path.basename(page)}"
+    for hook in [os.environ.get("VSCODE_IPC_HOOK_CLI", "")] + socks:
+        env = dict(os.environ, VSCODE_IPC_HOOK_CLI=hook)
+        if subprocess.run([helper, url], env=env, capture_output=True).returncode == 0:
+            print(f"Opened {url}")
+            return
+    print(f"Could not open a browser. Open this link: {url}")
 
 
 def main():
@@ -38,7 +78,7 @@ def main():
     subprocess.run(build, check=True)
     print(f"\nYour Wrapped is ready: {page}")
     if not a.no_open:
-        webbrowser.open("file://" + page)
+        open_page(page)
 
 
 if __name__ == "__main__":

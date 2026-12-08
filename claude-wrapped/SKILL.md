@@ -48,8 +48,10 @@ Steps you can run on their own:
      characters. Put each session in at most one quest; leave out one-off chores.
    - `holes` names the 5 sessions with the most prompts, max 40 characters each.
    - Never copy secrets, keys, emails or people's private details into names or blurbs.
-   - Code counts every number; topics.json only names and groups. Then run `wrapped.py --no-open` again.
-4. Tell them the file path. If a browser tool is available, open the page and take a look first.
+   - Code counts every number; topics.json only names and groups. Then run `wrapped.py` again,
+   without `--no-open`, so it opens the page in their browser.
+4. Tell them the file path and the link it printed. Over VS Code Remote it serves the page on a
+   `localhost` port, because the laptop's browser cannot read a file on the remote machine.
 5. Show the 3 most surprising numbers in chat in one line each.
 6. Before they share: offer `--share` and remind them the full page can include project names.
 
