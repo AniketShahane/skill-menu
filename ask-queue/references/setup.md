@@ -53,7 +53,7 @@ connectors (Slack required; Jira, Zoom, Gmail optional) must already be connecte
    - Connect: `node <skill-dir>/scripts/slack.mjs connect` posts a hello into the bot DM and saves
      its channel id as `slack.cardChannel`. From then on new cards go there. Cards already in the
      self-DM stay there until they close; a Claude replies run reads them every 15 minutes.
-   - With the guard off, sessions could read the tokens; the scopes above are why that is OK: the
+   - With no guard hook, sessions could read the tokens; the scopes above are why that is OK: the
      bot can read and write only its own DM with the user (and look up user names).
 8. **Health check.** Run `scripts/doctor.sh`. It checks the gate token if there is one, starts a headless `claude -p`
    run the way cron will, reports which connector tools that run can see, and posts one test
@@ -83,12 +83,12 @@ Every card has its own Claude session. After every check (sweep or replies, run 
 replies, work after "go". Each session is a background `claude --bg` session named
 `AQ-n <first words of the title>` (30 characters at most), so it shows in Claude Code's agent view (`claude agents`): under "working" while a
 round runs, then under "completed" (it's stopped between rounds so it doesn't hold memory). It runs
-in its own folder under `~/.local/share/ask-queue/jobs/AQ-n/work` and is resumed there for every
-round. Background sessions only start in trusted folders, so the
+in its own git worktree (below), or in `~/.local/share/ask-queue/jobs/AQ-n/work` when no repo is set,
+and is resumed there for every round. Background sessions only start in trusted folders, so the
 first run marks `jobs/` as trusted in every claude config file (`~/.claude.json`, and
 `$CLAUDE_CONFIG_DIR/.claude.json` or `~/.claude/.claude.json`): cron and the background daemon can
 read different ones. Sessions run with
-`bypassPermissions` and no guard hook (`guard.mjs` is off for now): nothing is blocked. The prompt
+`bypassPermissions` and no guard hook, by design (`guard.mjs` is kept but not wired in): nothing is blocked. The prompt
 tells them to ask in the card thread before three things: changing main, sending as you, and
 writing to production data (`$AQ config set prodProfile <profile>` names your production Databricks profile). A new ask waits `prepDelayMin` 10 minutes, then the sweep checks it
 still needs a session: if you replied or reacted 👀, another card has it, or one of your own Claude
@@ -96,7 +96,7 @@ sessions is on it, no session starts. Unchecked after `precheckWaitMin` 45 more 
 Start a self-DM message with "Claude," to ask directly: the answer comes in that message's thread.
 Limits live in `config.workers`: `max` 5 sessions at once, `dailyRuns` 100 runs a day;
 card runs `cardModel` opus, `cardEffort` medium, `cardTimeLimitMin` 20; work runs `model` opus,
-`timeLimitMin` 60. There's no per-run dollar cap: `claude --max-budget-usd` only works in `-p` mode.
+`timeLimitMin` 60. Each session's prompt states its limit and start time. There's no per-run dollar cap: `claude --max-budget-usd` only works in `-p` mode.
 Change one with `$AQ config set workers.max 3`. Sweep and replies runs use `config.models` (both
 sonnet). A model name (`opus`, `sonnet`, `haiku`) in any card reply switches that card's sessions to
 it until changed; the card shows its model on a 🧠 line. A card session reacts 👀 to each of your
@@ -104,8 +104,9 @@ card-thread messages when it reads them. A closed
 card keeps its session for 7 days.
 
 Repo: `$AQ config set repo /path/to/repo`. Every card gets its own git worktree of it at
-`jobs/AQ-n/work/repo`, on a local branch `aq/AQ-n-…`, and its session starts there, so it loads
-that repo's CLAUDE.md, skills and memory. Add this line to that repo's CLAUDE.md:
+`jobs/AQ-n/work/repo`, on a local branch `aq/AQ-n-…`, and its session's working directory is that
+worktree, so it loads that repo's CLAUDE.md, skills and memory. Scratch goes in `aq-scratch/AQ-n/`
+inside it; the job folder keeps `brief.md`, `result.json` and the run log. Add this line to that repo's CLAUDE.md:
 `- In an ask-queue card session (your own `aq/` worktree), the card thread is the chat: commit freely on that branch, keep scratch in `aq-scratch/`, and bring to main only the files the user names there.`
 Before the
 worktree is made, the repo as it is (committed, changed and new files; `.gitignore`d files, secrets

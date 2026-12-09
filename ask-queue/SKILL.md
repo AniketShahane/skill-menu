@@ -74,7 +74,7 @@ are deleted after 90 days (`dispatch.mjs purge`).
    formatting per [cards.md](references/cards.md). Messages without 🤖 are the
    user's.
 6. **No permission checks, three hard stops.** Headless runs use `bypassPermissions` with no guard
-   hook (`scripts/guard.mjs` is off for now; a job card that lists `tools` runs with only those), so these rules are yours to keep. Never, without the
+   hook (by design: `scripts/guard.mjs` is kept but not wired in; a job card that lists `tools` runs with only those), so these rules are yours to keep. Never, without the
    user's explicit yes for that exact action: change main (commit, merge or push to it, or edit the
    main checkout), send anything as the user to other people (rule 1), or write to production
    data (the `prodProfile` in config). Card sessions ask in their thread (card-session.md "Three things need

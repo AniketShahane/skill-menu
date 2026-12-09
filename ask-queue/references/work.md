@@ -60,9 +60,9 @@ current HEAD). Then `$AQ update AQ-n --status ready --file <that file>`, check `
 `🤖 🟣 **AQ-n · Starting.**` or `🤖 🟣 **AQ-n · Queued** (2nd in line, 5 running).`, and end this run.
 
 `scripts/dispatch.mjs` (no model) resumes your session for the work within about 2 minutes, with
-the work limits: up to `workers.max` (5) sessions at once, a daily cap (`workers.dailyRuns`), a time
-limit per work run (`workers.timeLimitMin`). Card runs (prep, replies) have a shorter one
-(`workers.cardTimeLimitMin`).
+the work limits (defaults, changed in `config.workers`): up to 5 sessions at once, 100 runs a day,
+and 60 minutes per work run. Card runs (prep, replies) get 20 minutes, a job card whatever it sets.
+Each run's prompt says its limit and start time.
 
 ## 4. Replies while it runs or after it reports
 
@@ -82,12 +82,13 @@ arrives when the run ends.
 Nobody answers in your chat. The user talks to you only through the card thread, and their words
 arrive in your prompt on resume.
 
-1. **Work in your job folder and your worktree.** No permission checks; scratch work goes in the
-   job folder. Changing main, sending as the user and writing to production data need a yes first
-   (card-session.md "Three things need a yes").
-2. **Code work:** the repo is a git worktree at `repo/` in your job folder, on a new local branch
-   started from the latest `aq-backup` snapshot. Commit as you go with plain messages. Never push;
-   the user brings it to main.
+1. **Work in your worktree** (prompt "Working directory"). No permission checks; scratch goes in
+   `aq-scratch/AQ-n/` inside it, while `brief.md` and `result.json` stay in the job folder. Changing
+   main, sending as the user and writing to production data need a yes first (card-session.md "Three
+   things need a yes"). An older card whose prompt says "Job folder (your working directory…)" keeps
+   the old layout: scratch in that folder, repo changes in its `repo/` worktree.
+2. **Code work:** your worktree is on a local branch `aq/AQ-n-…` started from the latest `aq-backup`
+   snapshot. Commit as you go with plain messages. Never push; the user brings it to main.
 3. **Docs:** Drive `create_file` (no parent folder) for a private Google Doc titled `[Draft] …`.
 4. **Post only in your card thread** (the way your prompt says: `slack.mjs post --thread` in the
    bot DM, else `slack_send_message` with `channel_id` and `thread_ts`), each message starting

@@ -11,7 +11,7 @@
 // Every card has one Claude session for its whole life: the first run preps the ask
 // and posts the card; every reply in the card thread, and the work after "go", resumes it (--resume).
 // A session is a background `claude --bg` named "AQ-n · <title>" (so it shows in Claude Code's agent
-// view), with no permission checks (bypassPermissions; guard.mjs is off for now). Every card gets a
+// view), with no permission checks (bypassPermissions; no guard hook, by design). Every card gets a
 // git worktree of config.repo on branch aq/AQ-n-…, started from an aq-backup snapshot, at work/repo,
 // and its session starts inside it (job.cwd), so it loads that repo's CLAUDE.md, skills and memory.
 // Resume needs the same folder: sessions started before this keep <home>/jobs/AQ-n/work.
@@ -768,12 +768,20 @@ function defaultSpawn(home, id) {
 // config.prodProfile names the production Databricks profile (any string); the prompt says it.
 const prodLine = (config) => (config.prodProfile ? `Databricks profile ${config.prodProfile}` : "production Databricks or any production warehouse");
 
-export function workerPrompt(home, item, config, model = "the default model") {
+// The run's real time limit (execJob stops the session at limits.timeLimitMin), so it can pace itself.
+export function timeLimitLine(limits, startedAt = new Date()) {
+  const min = Number(limits?.timeLimitMin);
+  if (!min) return "";
+  const at = startedAt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" });
+  return `\nThis run is stopped after ${min} minutes (started ${at}). If the work won't fit, post what you have in the thread, set review and list what's left: the user can say *continue*.`;
+}
+
+export function workerPrompt(home, item, config, model = "the default model", limits = null, startedAt = new Date()) {
   const aq = path.join(SKILL_DIR, "scripts", "aq.mjs");
   const job = item.job;
   const selfDm = config.slack?.selfDmId;
   const head = `You are the ask-queue card session for ${item.id}: "${item.title}". This is unattended: nobody answers in this chat. The user talks to you only through the card thread.
-This run uses ${model}: say so on the card (cards.md). If the user's new messages switch the model, confirm it in one short line.`;
+This run uses ${model}: say so on the card (cards.md). If the user's new messages switch the model, confirm it in one short line.${timeLimitLine(limits, startedAt)}`;
   const bot = config.slack?.cardChannel;
   const slackCli = `node ${path.join(SKILL_DIR, "scripts", "slack.mjs")}`;
   let post;
@@ -956,7 +964,7 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
   item = patchJob(store, id, { pid: process.pid, followUp: null, lastFollowUp: followUp });
   const kind = item.job.kind || "card";
   const limits = runLimits(config, kind, item.job);
-  const prompt = workerPrompt(home, item, store.config(), limits.model);
+  const prompt = workerPrompt(home, item, store.config(), limits.model, limits);
   if (kind === "work" && !item.job.workStarted) patchJob(store, id, { workStarted: new Date().toISOString() });
 
   const cwd = item.job.cwd || item.job.workDir;

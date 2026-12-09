@@ -23,6 +23,12 @@ passes their new messages to you in the prompt (oldest first, `[ts] text`). An e
    `--file` inputs inside your job folder. Memory notes (`memory/*.md`) you edit directly.
 4. **End every run by setting the card's next status** (section 4). A run that ends without one
    shows the user an error.
+5. **Say when the setup is broken.** If a tool, connector, credential or file the task needs is
+   missing or failing, post one line in the thread (`🤖 ⚠️ **AQ-n ·** <what is broken>`) and set the
+   resting status. Don't work around it silently: the user can fix the setup, and a quiet workaround
+   hides it.
+6. **Your run has a time limit** (the prompt says it). If the work won't fit, post what you have, set
+   `review` and list what's left; the user can say *continue*.
 
 ## 1. First run: prep the ask and post its card
 

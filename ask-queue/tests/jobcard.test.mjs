@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { queueReport, routeToCard } from "../scripts/aq.mjs";
-import { checkJobCard, execJob, postJobCard, sessionPermissions, tick, workerPrompt } from "../scripts/dispatch.mjs";
+import { checkJobCard, execJob, postJobCard, runLimits, sessionPermissions, tick, timeLimitLine, workerPrompt } from "../scripts/dispatch.mjs";
 import { fakeBgClaude, makeHome } from "./helpers.mjs";
 
 process.env.ASK_QUEUE_POLL_MS = "50";
@@ -144,4 +144,19 @@ execFileSync("node", [${JSON.stringify(path.resolve(path.dirname(new URL(import.
   assert.ok(first[first.indexOf("--allowedTools") + 1].split(",").includes("Read"));
   assert.ok(second.includes("--resume") && !second.includes("--permission-mode"), "same options: a plain resume, not a restart");
   assert.equal(store.getItem(id).job.bgMode, "dontAsk");
+  assert.match(first.at(-1), /This run is stopped after 45 minutes \(started \d\d:\d\d/, "the session is told the limit execJob enforces");
+});
+
+test("time limit: the prompt names the run's real limit and what to do if the work won't fit", async () => {
+  const { home, store } = makeHome();
+  const { id } = await postJobCard({ home, spec: card({ timeLimitMin: 45 }), post: fakePost() });
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  const item = store.getItem(id);
+  const at = new Date(2026, 11, 8, 9, 5);
+  const limits = runLimits({ ...store.config().workers, cardTimeLimitMin: 20 }, "card", item.job);
+  const prompt = workerPrompt(home, item, store.config(), "sonnet", limits, at);
+  assert.match(prompt, /This run is stopped after 45 minutes \(started 09:05 \S+\)\. If the work won't fit, post what you have in the thread, set review and list what's left/);
+  assert.match(timeLimitLine({ timeLimitMin: 60 }, new Date(2026, 11, 8, 0, 30)), /after 60 minutes \(started 00:30 /);
+  assert.equal(timeLimitLine({}), "", "no limit known: no line");
+  assert.doesNotMatch(workerPrompt(home, item, store.config(), "sonnet"), /This run is stopped/);
 });

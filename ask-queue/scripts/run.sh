@@ -80,7 +80,9 @@ fi
 SETTINGS="$ASK_QUEUE_HOME/tmp/headless-settings.json"
 node "$AQ" settings >"$SETTINGS"
 
+TIMEOUT_S="${ASK_QUEUE_TIMEOUT_SECONDS:-1800}"
 PROMPT="Run the ask-queue skill in ${MODE} mode. This is an unattended run: nobody will answer in this chat, so never ask here; decide, record, and finish.
+This run is stopped after $((TIMEOUT_S / 60)) minutes (started $(date +%H:%M)): record what you have before then.
 Skill directory: $SKILL_DIR (read $SKILL_DIR/SKILL.md first, then the references it lists for ${MODE} mode).
 Data directory (your working directory): $ASK_QUEUE_HOME
 State CLI: node $AQ <command>
@@ -89,7 +91,7 @@ $INBOX_LINE"
 cd "$ASK_QUEUE_HOME"
 echo "=== $(date -Is) $MODE start (model $MODEL) gate: $GATE_OUT" >>"$LOG"
 set +e
-timeout "${ASK_QUEUE_TIMEOUT_SECONDS:-1800}" "$CLAUDE_BIN" -p "$PROMPT" \
+timeout "$TIMEOUT_S" "$CLAUDE_BIN" -p "$PROMPT" \
   --model "$MODEL" \
   --permission-mode bypassPermissions \
   --settings "$SETTINGS" \

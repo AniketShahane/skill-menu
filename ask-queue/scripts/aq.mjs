@@ -1277,12 +1277,9 @@ export function nowInfo(store, clock) {
   };
 }
 
-// Settings JSON for headless runs: wires the guard hook with absolute paths, and points every command
-// at this data directory (background sessions don't inherit the caller's environment).
-// With workerId: the worker profile (guard.mjs --worker), which only polices outward actions.
 // Settings for headless runs. Background sessions don't inherit env, so the data dir goes here.
-// The guard hook (guard.mjs) is off for now: runs use bypassPermissions, and the prompt names the
-// few actions that need the user's yes.
+// No guard hook, by design: runs use bypassPermissions, and the prompt names the few actions that
+// need the user's yes. guard.mjs is kept (and tested) for a setup that wants a blocking hook.
 export function headlessSettings(home, workerId) {
   if (workerId !== undefined && !/^AQ-\d+$/.test(String(workerId))) throw new AqError(`Invalid item id: ${workerId}`);
   return { env: { ASK_QUEUE_HOME: home, ...(workerId ? { ASK_QUEUE_ITEM: String(workerId) } : {}) } };
