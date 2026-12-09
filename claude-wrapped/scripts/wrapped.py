@@ -5,6 +5,7 @@
 """
 import argparse
 import glob
+import json
 import os
 import socket
 import subprocess
@@ -52,6 +53,20 @@ def open_page(page):
     print(f"Could not open a browser. Open this link: {url}")
 
 
+def retention_tip(claude_dir):
+    """Transcripts feed the tools and tokens slides; Claude Code deletes them after cleanupPeriodDays."""
+    days = 30
+    for name in ("settings.json", "settings.local.json"):
+        try:
+            with open(os.path.join(claude_dir, name)) as fh:
+                days = json.load(fh).get("cleanupPeriodDays", days)
+        except (OSError, ValueError, AttributeError):
+            pass
+    if isinstance(days, (int, float)) and days < 365:
+        print(f"Tip: Claude Code keeps session transcripts for {days:g} days, so tools and tokens cover only that window.\n"
+              '     For a full year next time, add "cleanupPeriodDays": 365 to ~/.claude/settings.json.')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=os.path.expanduser("~/claude-wrapped"))
@@ -77,6 +92,7 @@ def main():
     build = [sys.executable, os.path.join(HERE, "build.py"), stats, "-o", page] + (["--share"] if a.share else [])
     subprocess.run(build, check=True)
     print(f"\nYour Wrapped is ready: {page}")
+    retention_tip(a.claude_dir or os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
     if not a.no_open:
         open_page(page)
 

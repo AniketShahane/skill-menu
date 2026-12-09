@@ -53,6 +53,8 @@ Steps you can run on their own:
 4. Tell them the file path and the link it printed. Over VS Code Remote it serves the page on a
    `localhost` port, because the laptop's browser cannot read a file on the remote machine.
 5. Show the 3 most surprising numbers in chat in one line each.
+   If `cleanupPeriodDays` is under 365, say the tools and tokens slides cover only that many days,
+   and offer to set it to 365.
 6. Before they share: offer `--share` and remind them the full page can include project names.
 
 ## Where the numbers come from
@@ -63,6 +65,8 @@ Steps you can run on their own:
 - **Tools, tokens, models, robots, marathon:** session transcripts in `~/.claude/projects/`.
   Claude Code deletes old transcripts (`cleanupPeriodDays`, default 30), so these cover a shorter
   window. Each slide names its window.
+- **For a full year next time:** add `"cleanupPeriodDays": 365` to `~/.claude/settings.json`. It keeps
+  transcripts for a year. It cannot bring back ones already deleted.
 - **Every folder counts.** Claude Code saves each chat under `~/.claude/projects/<folder>/`, for
   every folder you ran it in, so all of them are read. A custom `CLAUDE_CONFIG_DIR` is followed.
   Chats on another machine or in a container are not here: run it there with `--claude-dir`.
