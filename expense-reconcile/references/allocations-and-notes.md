@@ -94,6 +94,12 @@ Use integer cents. Item allocations, expense shares and the user's personal/Frie
 
 Include tax/tip/fees/discounts once. Distinguish rewards redeemed from rewards earned. For split tenders or delayed payments, retain how the receipt total becomes this bank charge in supporting evidence. A $6.01 delayed payment on an already recorded $53.17 ride is not a new ride or new Splitwise expense. Mention this exception briefly and link the original source.
 
+### Remainder cents and revised receipt lines
+
+For a new allocation, [allocate.py](../scripts/allocate.py) distributes a signed amount in minor units by nonnegative integer weights. It assigns leftover cents to the largest fractional remainders, with ties in the order supplied. Use only confirmed weights and an appropriate tie order. Example: `python3 scripts/allocate.py 1001 2 1 0` returns `667 334 0`. Negative amounts distribute a refund by the same rule. Apply this to the agreed pool (for example, all shared groceries together when the user said to halve their combined cost). Item-level rounding can differ from splitting a pool. Keep the group's accepted totals and explain any item-level cent adjustment. The helper computes proposed shares only and does not access accounts.
+
+If an assignment is by units, show the units consumed as well as the fraction. If the user requests an estimate for an unpriced item, show its basis, deduct it once from the receipt total, divide the residual as instructed, and obtain acceptance of the estimate and exact shares. If a missing/refunded line was previously selected in a picker, the user's later exclusion takes precedence. Recompute the chargeable pool and any associated tax/credit before showing the result.
+
 ## Before saving
 
 Splitwise: check that every participant has a complete block, all item and adjustment lines sum to that person's saved total, all participant totals sum to the expense, and payer contributions, receipt and useful source links are correct. Do not shorten the breakdown using the Monarch limit.

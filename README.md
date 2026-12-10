@@ -19,7 +19,7 @@ On the menu:
 
 ## What Expense Reconciliation does
 
-Reconciles Monarch Money transactions with merchant or Gmail receipts and Splitwise expenses, one expense at a time.
+Checks the full Monarch review queue and Splitwise activity since the last covered interval, including edits to older expenses. You can review decisions in batches or assign receipt items in chat. It saves and verifies each purchase individually.
 
 - **Uses the visible in-app browser.** Keeps the current Codex page visible, reopens missing tabs, and stops if in-app control is unavailable.
 - **Identifies the purchase before asking ownership.** Checks the actual merchant website first, uses Gmail as a fallback, and asks you to identify the charge only after both fail. Shows the items or service and checks dates, amounts and source identifiers; keeps uncertain matches explicit.
@@ -31,6 +31,8 @@ Reconciles Monarch Money transactions with merchant or Gmail receipts and Splitw
 - **Revisits charges when they post.** Each reconciliation run checks previously pending follow-ups, applies confirmed personal/Friends splits without duplicating Splitwise entries, and suggests a category when asking whether to mark a charge reviewed. Changed amounts and unresolved refunds stay open; posting and review status remain separate.
 - **Honors review decisions and deferrals.** Applies approvals to the exact transaction and suggested category, while keeping unreturned or refund-pending purchases unreviewed when requested. Preserves that decision across runs and excludes deferred charges from bulk review.
 - **Verifies completion.** Reloads the visible page and reopens the exact transaction or expense to verify saved receipts, notes, shares, Monarch categories and review status. Pending charges keep their allocation in notes until an actual split is available.
+
+A Splitwise daily limit leaves confirmed entries queued for later while authorized Monarch work continues. Prepaid credits, refunds, mixed tenders and settlements are traced back to their original funding so the same purchase counts once.
 
 ### Install for Codex
 
@@ -254,7 +256,8 @@ skill-menu/
   expense-reconcile/
     SKILL.md          # Monarch / receipts / Splitwise workflow
     agents/openai.yaml # Codex skill-menu metadata
-    references/       # allocations, readable notes, execution and recovery
+    references/       # allocations, imports, payment cases and recovery
+    scripts/allocate.py # exact-cent allocations by confirmed weights
   ask-queue/
     SKILL.md          # rules, modes, state CLI
     references/       # sweep / replies / cards / learn / setup
