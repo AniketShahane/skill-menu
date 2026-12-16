@@ -32,9 +32,17 @@ fi
 mkdir -p "$ASK_QUEUE_HOME/logs" "$ASK_QUEUE_HOME/tmp"
 LOG="$ASK_QUEUE_HOME/logs/$(date +%F).log"
 
+# A sweep waits a short while for the lock: the 2-minute replies check starts in the same minute
+# as every other sweep and holds the lock for a few seconds, which used to cost that sweep its turn.
+# A replies check never waits (the next one is 2 minutes away, and the watcher hears replies live).
+if [ "$MODE" = "sweep" ]; then
+  LOCK_WAIT="${ASK_QUEUE_LOCK_WAIT:-90}"
+else
+  LOCK_WAIT=0
+fi
 exec 9>"$ASK_QUEUE_HOME/.lock"
-if ! flock -n 9; then
-  echo "$(date -Is) $MODE skipped: another run holds the lock" >>"$LOG"
+if ! flock -w "$LOCK_WAIT" 9; then
+  echo "$(date -Is) $MODE skipped: another run holds the lock (waited ${LOCK_WAIT}s)" >>"$LOG"
   exit 0
 fi
 

@@ -121,7 +121,8 @@ is removed. Records are committed to `records.branch` once a day, never pushed. 
 `$AQ config set records '{"dir":"ask-queue-records","branch":"main","keepDays":7,"since":"<today>"}'`
 (`since`: cards closed before it get a record only if they still have a worktree).
 
-Runs never overlap (the second one exits when the first holds the lock). Skipped checks log one line. Logs:
+Runs never overlap: a replies check exits when another run holds the lock, and a sweep waits up to
+90 seconds for it (`ASK_QUEUE_LOCK_WAIT`) before it gives up. Skipped checks log one line. Logs:
 `~/.local/share/ask-queue/logs/`.
 
 Retention: stored messages are kept 90 days. Once a day the tick deletes closed items (done,
