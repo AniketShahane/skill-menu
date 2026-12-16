@@ -41,6 +41,10 @@ fs.appendFileSync(${JSON.stringify(path.join(home, "calls.jsonl"))}, JSON.string
 const id = process.env.ASK_QUEUE_JOB;
 if (${JSON.stringify(mode)} === "report") execFileSync("node", [${JSON.stringify(AQ)}, "update", id, "--status", "review"]);
 if (${JSON.stringify(mode)} === "fail") process.exit(3);
+if (${JSON.stringify(mode)} === "report-hang") {
+  execFileSync("node", [${JSON.stringify(AQ)}, "update", id, "--status", "review"]);
+  setInterval(() => {}, 1000);
+}
 if (${JSON.stringify(mode)} === "hang") setInterval(() => {}, 1000);
 `,
   );
@@ -76,14 +80,51 @@ test("daily cap leaves work queued with one notice", () => {
   assert.equal(store.getItem("AQ-1").status, "ready");
 });
 
-test("a dead worker is moved to review with a notice", () => {
+test("a dead worker is restarted once by itself, then moved to review with a notice", () => {
   const { home, store } = setup(1);
   tick({ home, spawnSupervisor: () => {}, alive: () => true });
   updateItem(store, "AQ-1", { patch: { job: { pid: 999999 } }, internal: true });
-  const result = tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  let result = tick({ home, spawnSupervisor: () => {}, alive: () => false });
   assert.deepEqual(result.reaped, ["AQ-1"]);
+  assert.deepEqual(result.started, ["AQ-1"], "the first loss restarts the session with no word from the user");
+  assert.equal(store.getItem("AQ-1").job.notice ?? null, null);
+  assert.match(store.getItem("AQ-1").job.nudge, /automatic/);
+  updateItem(store, "AQ-1", { patch: { job: { pid: 999999 } }, internal: true });
+  result = tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  assert.deepEqual(result.started, []);
   assert.equal(store.getItem("AQ-1").status, "review");
   assert.match(store.getItem("AQ-1").job.notice, /stopped unexpectedly/);
+});
+
+test("tick never starts a second supervisor while the card's last one is alive", () => {
+  const { home, store } = setup(1);
+  const spawned = [];
+  const spawnSupervisor = (_h, id) => spawned.push(id);
+  tick({ home, spawnSupervisor, alive: () => true });
+  // The session set its status before its turn ended (its supervisor still watches it), and the user replied.
+  updateItem(store, "AQ-1", { patch: { job: { pid: 4242 } }, internal: true });
+  updateItem(store, "AQ-1", { status: "review", internal: true });
+  updateItem(store, "AQ-1", { status: "ready", internal: true });
+  let result = tick({ home, spawnSupervisor, alive: () => true });
+  assert.deepEqual(result.started, []);
+  assert.deepEqual(result.waiting, ["AQ-1"]);
+  assert.equal(store.getItem("AQ-1").status, "ready");
+  assert.deepEqual(spawned, ["AQ-1"], "one supervisor only");
+  result = tick({ home, spawnSupervisor, alive: () => false });
+  assert.deepEqual(result.started, ["AQ-1"], "it starts once the old supervisor is gone");
+});
+
+test("tick stops waiting behind a supervisor that is alive but stuck", () => {
+  const { home, store } = setup(1);
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  updateItem(store, "AQ-1", { patch: { job: { pid: 4242 } }, internal: true });
+  updateItem(store, "AQ-1", { status: "review", internal: true });
+  updateItem(store, "AQ-1", { status: "ready", internal: true });
+  const soon = () => new Date(Date.now() + 3 * 60_000);
+  assert.deepEqual(tick({ home, spawnSupervisor: () => {}, alive: () => true, clock: soon }).waiting, ["AQ-1"]);
+  const later = () => new Date(Date.now() + 10 * 60_000);
+  const result = tick({ home, spawnSupervisor: () => {}, alive: () => true, clock: later });
+  assert.deepEqual(result.started, ["AQ-1"], "the reply is never stuck for good");
 });
 
 test("repo work gets a git worktree on a new local branch", () => {
@@ -189,12 +230,99 @@ test("exec: first run uses --session-id, a follow-up resumes the same session", 
   assert.equal(store.getItem("AQ-1").job.followUp, null);
 });
 
-test("exec: a run that ends without reporting goes to review with a notice", async () => {
+test("exec: a run that ends without a status is asked once to finish, then goes to review with a notice", async () => {
+  const { home, store } = setup(1);
+  const claudeBin = fakeClaude(home, "fail");
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  await execJob("AQ-1", { home, claudeBin });
+  let item = store.getItem("AQ-1");
+  assert.equal(item.status, "ready", "queued again by itself");
+  assert.equal(item.job.notice ?? null, null, "no notice for the user yet");
+  assert.match(item.job.nudge, /without setting/);
+  tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  await execJob("AQ-1", { home, claudeBin });
+  item = store.getItem("AQ-1");
+  assert.equal(item.status, "review");
+  assert.match(item.job.notice, /twice without saving a result/);
+  assert.equal(item.job.autoRetries, 0, "the next reply gets a fresh retry");
+  const prompt = calls(home).at(-1).args.at(-1);
+  assert.match(prompt, /automatic nudge, not a reply from the user/, "the retry prompt says nobody replied");
+  assert.match(prompt, /never a yes/);
+});
+
+test("exec: a session that fails to start is retried once by itself, then reported", async () => {
+  const { home, store } = setup(1);
+  const claudeBin = path.join(home, "broken-claude.sh");
+  fs.writeFileSync(claudeBin, "#!/usr/bin/env bash\necho boom >&2\nexit 1\n");
+  fs.chmodSync(claudeBin, 0o755);
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  await execJob("AQ-1", { home, claudeBin });
+  let item = store.getItem("AQ-1");
+  assert.equal(item.status, "ready");
+  assert.equal(item.job.notice ?? null, null);
+  assert.equal(item.job.autoRetries, 1);
+  tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  await execJob("AQ-1", { home, claudeBin });
+  item = store.getItem("AQ-1");
+  assert.equal(item.status, "review");
+  assert.match(item.job.notice, /failed twice/);
+});
+
+test("exec: a good run clears the retry count", async () => {
   const { home, store } = setup(1);
   tick({ home, spawnSupervisor: () => {}, alive: () => true });
   await execJob("AQ-1", { home, claudeBin: fakeClaude(home, "fail") });
-  assert.equal(store.getItem("AQ-1").status, "review");
-  assert.match(store.getItem("AQ-1").job.notice, /without posting a result/);
+  assert.equal(store.getItem("AQ-1").job.autoRetries, 1);
+  tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  await execJob("AQ-1", { home, claudeBin: fakeClaude(home, "report") });
+  const item = store.getItem("AQ-1");
+  assert.equal(item.status, "review");
+  assert.equal(item.job.autoRetries, 0);
+  assert.equal(item.job.notice ?? null, null);
+});
+
+const bgEntries = (home) =>
+  fs.readdirSync(path.join(home, "fake-bg")).map((f) => JSON.parse(fs.readFileSync(path.join(home, "fake-bg", f), "utf8")));
+
+test("exec: a supervisor whose run was taken over writes nothing and stops nothing", async () => {
+  const { home, store } = setup(1);
+  const claudeBin = fakeClaude(home, "hang");
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  const done = execJob("AQ-1", { home, claudeBin });
+  // Another run now owns the card (a later run number), as when two supervisors overlapped.
+  setTimeout(() => updateItem(store, "AQ-1", { patch: { job: { runs: 2 } }, internal: true }), 400);
+  await done;
+  const item = store.getItem("AQ-1");
+  assert.equal(item.status, "working", "the other run's status is untouched");
+  assert.equal(item.job.notice ?? null, null, "no failure notice");
+  const [entry] = bgEntries(home);
+  assert.ok(entry.pid, "the session it no longer owns is left running");
+  execFileSync(claudeBin, ["stop", entry.id]);
+  assert.match(fs.readFileSync(path.join(item.job.dir, "log.txt"), "utf8"), /another run took over/);
+});
+
+test("exec: a reply that waits behind a session that already reported takes over after a short wait", async () => {
+  const { home, store } = setup(1);
+  process.env.ASK_QUEUE_HANDOVER_MS = "200";
+  const claudeBin = fakeClaude(home, "report-hang");
+  tick({ home, spawnSupervisor: () => {}, alive: () => true });
+  const done = execJob("AQ-1", { home, claudeBin });
+  // The session set review but its turn goes on; then the user replies.
+  const reply = setInterval(() => {
+    if (store.getItem("AQ-1").status !== "review") return;
+    clearInterval(reply);
+    updateItem(store, "AQ-1", { patch: { job: { followUp: "[9.1] go with B" } }, status: "ready", internal: true });
+  }, 50);
+  await done;
+  delete process.env.ASK_QUEUE_HANDOVER_MS;
+  const item = store.getItem("AQ-1");
+  assert.equal(item.status, "ready", "the reply stays queued");
+  assert.equal(item.job.followUp, "[9.1] go with B");
+  assert.equal(item.job.pid, null, "the old supervisor let go");
+  assert.equal(item.job.notice ?? null, null);
+  assert.equal(bgEntries(home)[0].pid, null, "the old turn was stopped so the reply can resume the session");
+  const result = tick({ home, spawnSupervisor: () => {}, alive: () => false });
+  assert.deepEqual(result.started, ["AQ-1"]);
 });
 
 test("exec: stop kills the worker", async () => {

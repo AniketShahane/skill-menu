@@ -15,6 +15,9 @@
 // git worktree of config.repo on branch aq/AQ-n-…, started from an aq-backup snapshot, at work/repo,
 // and its session starts inside it (job.cwd), so it loads that repo's CLAUDE.md, skills and memory.
 // Resume needs the same folder: sessions started before this keep <home>/jobs/AQ-n/work.
+// One supervisor per card at a time: tick never starts a run while the last run's supervisor lives,
+// and a supervisor that lost the card writes nothing. A crash, or a turn that ends with no status,
+// is retried once with no word from the user; only a second failure asks for *continue*.
 // Card runs (kind card) and work runs (kind work) have separate limits. A closed card keeps its
 // session and worktree for records.keepDays, then records.mjs closeOut writes its record and removes the worktree.
 
@@ -54,6 +57,19 @@ import { botPost, loadToken } from "./slack.mjs";
 const pollMs = () => Number(process.env.ASK_QUEUE_POLL_MS) || 5000;
 // A worker that set `working` this recently may not have recorded its pid yet.
 const START_GRACE_MS = 60_000;
+
+// A session that already reported (set its status) but whose turn goes on is given this long once a
+// reply is queued behind it; then its supervisor stops the turn so the reply can resume the session.
+const handoverMs = () => Number(process.env.ASK_QUEUE_HANDOVER_MS) || 90_000;
+// A run that crashes, or ends without setting a status, is started again this many times with no
+// word from the user. Only after that does the card ask for *continue*.
+const AUTO_RETRIES = 1;
+// How long past the handover wait a queued card stays behind a supervisor that is still alive.
+const STUCK_MS = 5 * 60_000;
+// What the restarted session is told. It is never the user's reply, so never a yes.
+const NOT_A_REPLY = "This is an automatic nudge, not a reply from the user: it is never a yes for anything that needs one.";
+const NUDGE_CUT_OFF = `Your last run was cut off before it finished (a crash, not the user). Read the card thread for what you already posted, then carry on from there without posting it again. ${NOT_A_REPLY}`;
+const NUDGE_NO_STATUS = `Your last run ended without setting the card's status. If you already answered in the thread, set the status that fits and end without posting again. If you had not finished, finish now. ${NOT_A_REPLY}`;
 
 // A prep run that ends without a posted card is retried this many times in all.
 const PREP_ATTEMPTS = 3;
@@ -685,7 +701,13 @@ export function tick({ home = resolveHome(), clock, spawnSupervisor = defaultSpa
       if (!job.pid && now - Date.parse(job.startedAt || 0) < START_GRACE_MS) continue;
       const back = endStatus(item);
       if (back === "new") fs.rmSync(cardPostMarker(home, item.id), { force: true });
-      patchJob(store, item.id, { pid: null, endedAt: now.toISOString(), notice: "The session stopped unexpectedly (machine restart or crash). Say *continue* to resume it." }, { status: back, note: "worker gone" });
+      const tries = job.autoRetries || 0;
+      if (back !== "new" && tries < AUTO_RETRIES) {
+        // Queued again here, so the loop below restarts it in this same tick.
+        patchJob(store, item.id, { pid: null, endedAt: now.toISOString(), autoRetries: tries + 1, nudge: NUDGE_CUT_OFF }, { status: "ready", note: "worker gone: restarting it once (automatic)" });
+      } else {
+        patchJob(store, item.id, { pid: null, endedAt: now.toISOString(), autoRetries: 0, notice: "The session stopped unexpectedly (machine restart or crash). Say *continue* to resume it." }, { status: back, note: "worker gone" });
+      }
       result.reaped.push(item.id);
     }
     result.expired = expireSessions(store, now);
@@ -722,6 +744,16 @@ export function tick({ home = resolveHome(), clock, spawnSupervisor = defaultSpa
         continue;
       }
       const item = store.getItem(id);
+      // One supervisor per card. The last run's supervisor is still watching its session when the
+      // session set its status before its turn ended. A second one would stop that turn, and the
+      // first would then report the new run as failed. The card waits; the old supervisor starts it.
+      // A supervisor hands over within handoverMs; one still alive long after that is stuck, and
+      // the card starts anyway (the stuck one finds it lost the card and writes nothing).
+      const stuck = now - Date.parse(enteredStatusAt(item)) > handoverMs() + STUCK_MS;
+      if (item.job?.pid && !stuck && alive(item.job.pid, item.id)) {
+        result.waiting.push(id);
+        continue;
+      }
       if (runs >= config.dailyRuns) {
         if (item.job.capNotice !== today(now)) {
           patchJob(store, id, { capNotice: today(now), notice: `Today's session limit (${config.dailyRuns} runs) is used up. It starts tomorrow.` });
@@ -820,6 +852,8 @@ Skill: ${SKILL_DIR}`;
     ? `\nThe user's new messages in the card thread (first, react "eyes" to each, by the ts in brackets, so they know it was read):\n${job.lastFollowUp}\n`
     : "";
   const intro = job.sessionStarted ? "" : `Read ${SKILL_DIR}/SKILL.md and ${SKILL_DIR}/references/card-session.md first.\n`;
+  // A resumed run with nothing new from the user: dispatch restarted it (job.lastNudge says why).
+  const resumed = replies ? `${replies}${job.lastNudge ? `${job.lastNudge}\n` : ""}` : `\n(no new text from the user: ${job.lastNudge || "continue where you left off"})\n`;
 
   if (job.kind === "work") {
     if (!job.workStarted) {
@@ -828,7 +862,7 @@ ${intro}The user said go. Do the work in the agreed brief (${job.dir}/brief.md) 
 ${where}`;
     }
     return `${head}
-${intro}${replies || "\n(no new text: continue where you left off)\n"}
+${intro}${resumed}
 Continue under the worker rules in ${SKILL_DIR}/references/work.md section 5.
 ${where}`;
   }
@@ -856,7 +890,7 @@ ${intro}This card was posted before it had its own session: \`get ${item.id}\` f
 ${where}`;
   }
   return `${head}
-${replies || "\n(no new text: continue where you left off)\n"}
+${resumed}
 Handle it under ${SKILL_DIR}/references/card-session.md section ${jobCard ? `8, with the job's instructions in ${jobCard}` : "2"}.
 ${where}`;
 }
@@ -937,7 +971,8 @@ function trustIn(file, dir) {
 // This session's entry in `claude agents` (null if it isn't listed).
 function bgEntry(claudeBin, opts, bgId) {
   try {
-    const list = JSON.parse(execFileSync(claudeBin, ["agents", "--json", "--all"], { ...opts, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+    // The timeout keeps a hung `claude agents` from freezing the supervisor (and so the card).
+    const list = JSON.parse(execFileSync(claudeBin, ["agents", "--json", "--all"], { ...opts, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 }));
     return list.find((entry) => entry.id === bgId) || null;
   } catch {
     return undefined; // couldn't ask: try again next poll
@@ -961,7 +996,18 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
   let item = store.getItem(id);
   if (item.status !== "working") return { skipped: `${id} is ${item.status}` };
   const followUp = item.job.followUp || null;
-  item = patchJob(store, id, { pid: process.pid, followUp: null, lastFollowUp: followUp });
+  item = patchJob(store, id, { pid: process.pid, followUp: null, lastFollowUp: followUp, nudge: null, lastNudge: item.job.nudge || null });
+  // This run owns the card only while the card still names it. If another run took over, this
+  // supervisor writes nothing and stops nothing: the session id it holds is now the other run's.
+  const run = item.job.runs;
+  const mine = () => {
+    try {
+      const job = store.getItem(id).job || {};
+      return job.runs === run && job.pid === process.pid;
+    } catch {
+      return true; // unreadable for a moment: check again next poll
+    }
+  };
   const kind = item.job.kind || "card";
   const limits = runLimits(config, kind, item.job);
   const prompt = workerPrompt(home, item, store.config(), limits.model, limits);
@@ -1019,15 +1065,20 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
     log(`start failed: ${String(err.stderr || err.message).trim().slice(0, 300)}`);
     code = err.status || 1;
   }
-  if (!bgId) return finishRun(store, id, { code: code || 1, reason: null, limits, home });
+  if (!bgId) return finishRun(store, id, { code: code || 1, reason: null, limits, home, run });
   patchJob(store, id, sameOptions ? { sessionStarted: true, bgId } : { sessionStarted: true, bgId, bgKind: kind, bgModel: limits.model, bgMode: perms.mode });
 
   let reason = null;
   let missing = 0;
+  let queuedSince = null;
   const limitMs = limits.timeLimitMin * 60 * 1000;
   const started = Date.now();
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, pollMs()));
+    if (!mine()) {
+      log("another run took over this card: leaving it alone");
+      return { skipped: `${id}: another run took over` };
+    }
     const entry = bgEntry(claudeBin, opts, bgId);
     if (entry?.sessionId && entry.sessionId !== store.getItem(id).job.sessionId) {
       // Every id the card's sessions had: the record finds the memories they wrote by it.
@@ -1051,25 +1102,40 @@ export async function execJob(id, { home = resolveHome(), claudeBin = process.en
       break;
     }
     let stop = false;
+    let queued = false;
     try {
-      stop = Boolean(store.getItem(id).job?.stopRequested);
+      const now = store.getItem(id);
+      stop = Boolean(now.job?.stopRequested);
+      queued = now.status === "ready";
     } catch {
       // unreadable for a moment: check again next poll
     }
+    // A reply is queued behind a session that reported but has not ended its turn.
+    if (!queued) queuedSince = null;
+    else queuedSince ??= Date.now();
     if (stop) reason = "stopped";
     else if (Date.now() - started > limitMs) reason = "timeout";
+    else if (queuedSince && Date.now() - queuedSince > handoverMs()) reason = "handover";
     if (reason) break;
+  }
+  if (!mine()) {
+    log("another run took over this card: leaving it alone");
+    return { skipped: `${id}: another run took over` };
   }
   bgStop(claudeBin, opts, bgId);
   log(`end ${reason || (code ? `failed (${code})` : "done")}`);
-  return finishRun(store, id, { code, reason, limits, home });
+  return finishRun(store, id, { code, reason, limits, home, run });
 }
 
 // Records how a run ended. A run normally ends by setting the card's next status itself.
-export function finishRun(store, id, { code, reason, limits, home }) {
+// run: the run number this supervisor started with. A later number on the card means another run
+// owns it now, and this one records nothing.
+export function finishRun(store, id, { code, reason, limits, home, run }) {
   const fresh = store.getItem(id);
+  if (run !== undefined && fresh.job?.runs !== run) return fresh;
   const job = { pid: null, endedAt: new Date().toISOString(), exitCode: code, stopRequested: null };
   if (fresh.status !== "working") {
+    job.autoRetries = 0; // the run reported: the next failure gets its own retry
     // A reply that came in during the run resumes the session right away.
     if (fresh.status !== "ready" && fresh.job.followUp && reason !== "stopped" && TRANSITIONS[fresh.status]?.includes("ready")) {
       return patchJob(store, id, { ...job, restingStatus: fresh.status }, { status: "ready", note: "follow-up arrived during the run" });
@@ -1095,11 +1161,22 @@ export function finishRun(store, id, { code, reason, limits, home }) {
     stopped: "Stopped. Say *continue* to pick it up again, or drop it.",
     timeout: `Stopped at the ${limits.timeLimitMin}-minute limit. Say *continue* to keep going.`,
   };
+  // A crash, or a turn that ended without a status, is tried again once before the user hears of it.
+  const tries = fresh.job.autoRetries || 0;
+  if (!notices[reason] && tries < AUTO_RETRIES) {
+    return patchJob(
+      store,
+      id,
+      { ...job, autoRetries: tries + 1, nudge: code === 0 ? NUDGE_NO_STATUS : NUDGE_CUT_OFF },
+      { status: "ready", note: code === 0 ? "session ended without a status: asking it to finish (automatic)" : `session failed (exit ${code}): retrying once (automatic)` },
+    );
+  }
+  job.autoRetries = 0;
   job.notice =
     notices[reason] ||
     (code === 0
-      ? "The session ended without posting a result. Say *continue* to retry."
-      : `The session failed (exit ${code}) before reporting. Log: jobs/${id}/log.txt. Say *continue* to retry.`);
+      ? "The session ended twice without saving a result. Its answer may already be in this thread. Say *continue* to try again."
+      : `The session failed twice (exit ${code}) before reporting. Log: jobs/${id}/log.txt. Say *continue* to retry.`);
   return patchJob(store, id, job, { status: back, note: `session ended: ${reason || `exit ${code}`}` });
 }
 
@@ -1117,7 +1194,14 @@ if (isMain) {
       } catch (err) {
         result.remindError = err.message;
       }
-    } else if (command === "exec" && /^AQ-\d+$/.test(id || "")) result = await execJob(id);
+    } else if (command === "exec" && /^AQ-\d+$/.test(id || "")) {
+      result = await execJob(id);
+      // A reply or a retry is queued behind this run: start it now, not on the next cron tick.
+      if (result?.status === "ready") {
+        const next = tick();
+        result = { id, status: "ready", started: next.started || [], skipped: next.skipped || null };
+      }
+    }
     else if (command === "status") result = listJobs(createStore(resolveHome()));
     else if (command === "purge") result = purgeOld(createStore(resolveHome()), new Date(), { days: Number(id) || RETENTION_DAYS, force: true });
     else if (command === "job" && id === "--file" && process.argv[4]) {
