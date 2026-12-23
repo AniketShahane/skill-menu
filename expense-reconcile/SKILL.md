@@ -15,6 +15,12 @@ A purchase should contribute the user's share to personal spending once, whoever
 - In Monarch verify the actual Needs Review filter, including anyone assigned and unassigned, all accounts, all dates and relevant visibility. Clear accidental merchant, amount, account and date filters. Read the result count and all pages. Record both row count and distinct source purchases where splits matter. Locate follow-ups outside the queue as well, including previously reviewed holds, expected credits and unsaved Splitwise entries.
 - In Splitwise scan Recent activity by **activity time** from the earlier of yesterday's local midnight or the last *successfully covered* cutoff through this run's start. Page to the boundary, including ties and older expenses edited today. With no reliable checkpoint, cover yesterday and today and disclose unknown older coverage. Inspect additions, edits, meaningful comments, deletions, refunds and settlements affecting the user. Read the current source record and attachment. See [execution and recovery](references/execution-and-recovery.md) for checkpoint and interruption handling.
 
+## Resume approved Splitwise work every day
+
+On every full daily reconciliation, read the private queue before using free entries for new purchases. Follow [daily queue recovery](references/execution-and-recovery.md#daily-splitwise-queue) automatically, even when Monarch has zero unreviewed rows or Splitwise activity is unchanged. Use the existing schedule. A cleared queue ends this pass only. Check again on future runs for newly queued work.
+
+Whenever an authorized split cannot be completed, save it in the ledger with the remaining steps. Resume eligible splits one at a time without asking again for unchanged approvals. Respect narrower requests, holds and posting conditions. Stop creating at the free limit, keep unfinished work for the next daily run and continue other reconciliation. Never start a trial or pay for access.
+
 ## Identify the purchase and check for existing entries
 
 Start with an itemized receipt the user already provided or the actual merchant's order/payment history. Use Gmail when merchant evidence is missing or inaccessible. For an expense someone else paid, start with the saved Splitwise expense and its attachment. Only ask the user to identify an unexplained purchase after the available sources have been checked. Honor any narrower lookup permissions.
