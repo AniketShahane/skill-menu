@@ -24,6 +24,7 @@ Checks the full Monarch review queue and Splitwise activity since the last cover
 - **Uses the visible in-app browser.** Keeps the current Codex page visible, reopens missing tabs, and stops if in-app control is unavailable.
 - **Identifies the purchase before asking ownership.** Checks the actual merchant website first, uses Gmail as a fallback, and asks you to identify the charge only after both fail. Shows the items or service and checks dates, amounts and source identifiers; keeps uncertain matches explicit.
 - **Prevents duplicates.** Looks for individual, group and combined Splitwise entries before creating an expense.
+- **Makes review interactive.** Choose actions and add notes directly in chat. The review includes unassigned manual imports missing from the main queue and accepts partial replies.
 - **Resumes approved splits daily.** Each scheduled reconciliation picks up unfinished Splitwise entries, including reviewed Monarch purchases. It verifies each save and carries the rest forward when the free limit is reached.
 - **Records the exact split.** Confirms the payer, everyone sharing, whether you are included, and the allocation rule; preserves exact cents and rounding.
 - **Uses the right notes for each app.** Splitwise gets a complete SPLIT BREAKDOWN for every participant: item shares, tax/tip/adjustments, total and payer. Monarch keeps concise ownership, source and pending-action notes.
